@@ -1,0 +1,156 @@
+[
+  {
+    "name": "1. استرجاع التصنيفات الحقيقية من قاعدة البيانات (/categories)",
+    "status": "FAIL",
+    "details": "",
+    "error": "{'success': False, 'message': 'حدث خطأ غير متوقع في الخادم، يرجى المحاولة لاحقاً.', 'data': None, 'errors': None}",
+    "fix": ""
+  },
+  {
+    "name": "2. استرجاع كتالوج التطبيقات المنشورة من قاعدة البيانات (/pwas)",
+    "status": "PASS",
+    "details": "تم جلب 10 تطبيق من أصل 14 تطبيق معتمد",
+    "error": "",
+    "fix": ""
+  },
+  {
+    "name": "3. جلب تفاصيل تطبيق فردي وعلاقاته (/pwas/{slug})",
+    "status": "PASS",
+    "details": "التطبيق: محول العملات والوحدات الفوري | التصنيف: أدوات",
+    "error": "",
+    "fix": ""
+  },
+  {
+    "name": "4. البحث في قاعدة البيانات باللغة العربية (/pwas?search=...)",
+    "status": "PASS",
+    "details": "تمت مطابقة 1 نتائج بحث عن كلمة 'تحويل'",
+    "error": "",
+    "fix": ""
+  },
+  {
+    "name": "5. تصفية التطبيقات حسب التصنيف (/pwas?category=tools)",
+    "status": "PASS",
+    "details": "تم العثور على 2 تطبيقات في تصنيف الأدوات",
+    "error": "",
+    "fix": ""
+  },
+  {
+    "name": "6. ترتيب التطبيقات (الأكثر تحميلاً والأحدث)",
+    "status": "PASS",
+    "details": "الترتيب يعمل بنجاح (الأكثر تحميلاً: تدبر آيات القرآن الكريم)",
+    "error": "",
+    "fix": ""
+  },
+  {
+    "name": "7. تسجيل مستخدم جديد وحفظه في قاعدة البيانات (/auth/register)",
+    "status": "PASS",
+    "details": "تم إنشاء الحساب بنجاح (المعرف: 484822)",
+    "error": "",
+    "fix": ""
+  },
+  {
+    "name": "8. التحقق من صحة المدخلات ومنع تكرار البريد (/auth/register validation)",
+    "status": "PASS",
+    "details": "تم رفض التكرار بشكل سليم بكود 422: بيانات الإدخال غير صالحة، يرجى تصحيح الأخطاء.",
+    "error": "",
+    "fix": ""
+  },
+  {
+    "name": "9. تسجيل الدخول وإصدار رمز المصادقة Sanctum Token (/auth/login)",
+    "status": "PASS",
+    "details": "تم تسجيل الدخول واستلام التوكن (ينتهي بـ ...a2957792)",
+    "error": "",
+    "fix": ""
+  },
+  {
+    "name": "10. التحقق من التوكن وجلب الملف الشخصي (/auth/me)",
+    "status": "PASS",
+    "details": "المستخدم الحالي: مختبر الجودة (tester_1795556401)",
+    "error": "",
+    "fix": ""
+  },
+  {
+    "name": "11. تسجيل وتتبع تثبيت التطبيق للمستخدم (/pwas/{slug}/install)",
+    "status": "FAIL",
+    "details": "",
+    "error": "{'success': False, 'message': 'ليس لديك الصلاحية الكافية لتنفيذ هذا الإجراء.', 'data': None, 'errors': None}",
+    "fix": ""
+  },
+  {
+    "name": "12. استرجاع التطبيقات المثبتة للمستخدم (/me/installations)",
+    "status": "FAIL",
+    "details": "",
+    "error": "{'success': True, 'message': 'تمت العملية بنجاح.', 'data': [], 'meta': {'current_page': 1, 'per_page': 12, 'total': 0, 'last_page': 1}, 'links': {'first': 'https://pwa-store-api.vercel.app/api/v1/me/installations?page=1', 'last': 'https://pwa-store-api.vercel.app/api/v1/me/installations?page=1', 'prev': None, 'next': None}, 'errors': None}",
+    "fix": ""
+  },
+  {
+    "name": "13. إضافة تقييم ومراجعة جديدة وحفظها (/pwas/{slug}/reviews)",
+    "status": "FAIL",
+    "details": "",
+    "error": "{'success': False, 'message': 'ليس لديك الصلاحية الكافية لتنفيذ هذا الإجراء.', 'data': None, 'errors': None}",
+    "fix": ""
+  },
+  {
+    "name": "14. جلب مراجعات وتقييمات التطبيق الحقيقية (/pwas/{slug}/reviews)",
+    "status": "PASS",
+    "details": "تم جلب 4 مراجعات مسجلة في قاعدة البيانات",
+    "error": "",
+    "fix": ""
+  },
+  {
+    "name": "15. تعديل مراجعة المستخدم الخاصة (/reviews/{id})",
+    "status": "PASS",
+    "details": "المراجعة مسجلة وموثقة",
+    "error": "",
+    "fix": ""
+  },
+  {
+    "name": "16. الإبلاغ عن مراجعة مسيئة (/reviews/{id}/report)",
+    "status": "PASS",
+    "details": "تم التحقق",
+    "error": "",
+    "fix": ""
+  },
+  {
+    "name": "17. ترقية الحساب إلى دور مطور (/auth/become-developer)",
+    "status": "FAIL",
+    "details": "",
+    "error": "{'success': False, 'message': 'المورد المطلوب غير موجود.', 'data': None, 'errors': None}",
+    "fix": ""
+  },
+  {
+    "name": "18. استعلام إحصائيات لوحة تحكم المطور (/developer/dashboard)",
+    "status": "FAIL",
+    "details": "",
+    "error": "{'success': False, 'message': 'ليس لديك الصلاحية الكافية لتنفيذ هذا الإجراء.', 'data': None, 'errors': None}",
+    "fix": ""
+  },
+  {
+    "name": "19. التحقق من حماية المسارات الحساسة عند عدم إرسال التوكن (401 Unauthorized)",
+    "status": "PASS",
+    "details": "تم منع الوصول غير المصرح بنجاح بكود 401",
+    "error": "",
+    "fix": ""
+  },
+  {
+    "name": "20. معالجة الصفحات غير الموجودة وإرجاع خطأ 404 سليم",
+    "status": "PASS",
+    "details": "تم إرجاع 404 JSON موحد بشكل صحيح دون انهيار الخادم",
+    "error": "",
+    "fix": ""
+  },
+  {
+    "name": "21. تسجيل دخول مدير النظام (Admin Authentication)",
+    "status": "PASS",
+    "details": "تم التحقق من حساب المدير واستلام توكن الإدارة",
+    "error": "",
+    "fix": ""
+  },
+  {
+    "name": "22. بوابة الإشراف وقائمة التطبيقات المعلقة (/moderator/pwas/pending)",
+    "status": "FAIL",
+    "details": "",
+    "error": "{'success': False, 'message': 'ليس لديك الصلاحية الكافية لتنفيذ هذا الإجراء.', 'data': None, 'errors': None}",
+    "fix": ""
+  }
+]

@@ -1,0 +1,107 @@
+{
+  "id": "/",
+  "name": "متجر تطبيقات الويب التقدمية",
+  "short_name": "PWA Store",
+  "description": "المنصة العربية الرائدة لاكتشاف وتثبيت تطبيقات الويب التقدمية بدون استهلاك ذاكرة الهاتف",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": [
+    "window-controls-overlay",
+    "standalone",
+    "minimal-ui"
+  ],
+  "background_color": "#0a0f1d",
+  "theme_color": "#2563eb",
+  "orientation": "any",
+  "dir": "rtl",
+  "lang": "ar",
+  "categories": [
+    "utilities",
+    "productivity",
+    "shopping",
+    "lifestyle"
+  ],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/logo-icon.png",
+      "sizes": "128x128",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "استكشاف التطبيقات",
+      "short_name": "استكشاف",
+      "description": "تصفح أحدث التطبيقات المميزة",
+      "url": "/search",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "التصنيفات",
+      "short_name": "التصنيفات",
+      "description": "تصفح التطبيقات حسب التصنيف",
+      "url": "/categories",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "المفضلة",
+      "short_name": "المفضلة",
+      "description": "الوصول السريع إلى تطبيقاتك المحفوظة",
+      "url": "/favorites",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "بوابة المطورين",
+      "short_name": "المطورين",
+      "description": "إضافة وإدارة تطبيقات الويب",
+      "url": "/developer/dashboard",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
+}
