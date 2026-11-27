@@ -1,42 +1,41 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   User as UserIcon,
   Shield,
-  Settings as SettingsIcon,
-  Activity,
-  KeyRound,
-  CheckCircle2,
-  LogOut,
-  Save,
   Moon,
   Sun,
+  LogOut,
+  Save,
   LogIn,
   UserPlus,
   Trash2,
+  ChevronLeft,
+  Smartphone,
+  Heart,
+  Code2,
+  Info,
+  CheckCircle2,
+  Globe,
 } from 'lucide-react';
 import { apiClient } from '../lib/api';
 
 export const ProfilePage: React.FC = () => {
-  const { user, token, login, logout, isDeveloper, isModerator, isAdmin, becomeDeveloper, refreshUser } = useAuth();
-  const navigate = useNavigate();
+  const { user, token, logout, isDeveloper, isModerator, isAdmin, becomeDeveloper, refreshUser } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<'info' | 'security' | 'preferences' | 'activity'>('info');
+  const [showEditProfile, setShowEditProfile] = useState(false);
   const [upgradingRole, setUpgradingRole] = useState(false);
-  const [upgradeMsg, setUpgradeMsg] = useState<string | null>(null);
+  const [statusMsg, setStatusMsg] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
-  // نموذج البيانات الشخصية
   const [firstName, setFirstName] = useState(user?.first_name || '');
   const [lastName, setLastName] = useState(user?.last_name || '');
   const [phone, setPhone] = useState(user?.phone || '');
   const [bio, setBio] = useState(user?.bio || '');
-  const [country, setCountry] = useState(user?.country || 'المملكة العربية السعودية');
-  const [city, setCity] = useState(user?.city || 'الرياض');
-  const [saveSuccess, setSaveSuccess] = useState(false);
-  const [cacheCleared, setCacheCleared] = useState(false);
+  const [country, setCountry] = useState(user?.country || '');
+  const [city, setCity] = useState(user?.city || '');
+  const [savingProfile, setSavingProfile] = useState(false);
 
-  // إعدادات المظهر
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     return (localStorage.getItem('pwa_theme') as 'light' | 'dark') || 'light';
   });
@@ -47,20 +46,20 @@ export const ProfilePage: React.FC = () => {
       setLastName(user.last_name || '');
       setPhone(user.phone || '');
       setBio(user.bio || '');
-      if (user.country) setCountry(user.country);
-      if (user.city) setCity(user.city);
+      setCountry(user.country || '');
+      setCity(user.city || '');
     }
   }, [user]);
 
-  const handleSaveInfo = (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaveSuccess(true);
-    setTimeout(() => setSaveSuccess(false), 3000);
+  const showToast = (text: string, type: 'success' | 'error' = 'success') => {
+    setStatusMsg({ text, type });
+    setTimeout(() => setStatusMsg(null), 3500);
   };
 
-  const handleThemeChange = (newTheme: 'light' | 'dark') => {
-    setTheme(newTheme);
-    if (newTheme === 'dark') {
+  const toggleTheme = () => {
+    const nextTheme = theme === 'dark' ? 'light' : 'dark';
+    setTheme(nextTheme);
+    if (nextTheme === 'dark') {
       document.documentElement.setAttribute('data-theme', 'dark');
       localStorage.setItem('pwa_theme', 'dark');
     } else {
@@ -75,22 +74,43 @@ export const ProfilePage: React.FC = () => {
         names.forEach((name) => caches.delete(name));
       });
     }
-    setCacheCleared(true);
-    setTimeout(() => setCacheCleared(false), 3000);
+    showToast('تم مسح ذاكرة التخزين المؤقت بنجاح');
   };
 
-  const handleQuickDemoLogin = async (type: 'dev' | 'user') => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingProfile(true);
     try {
-      const loginId = type === 'dev' ? 'ahmed_dev' : 'sara_user';
-      const res = await apiClient.post('/auth/login', {
-        login: loginId,
-        password: 'password123',
+      const res = await apiClient.put('/auth/profile', {
+        first_name: firstName.trim(),
+        last_name: lastName.trim(),
+        phone: phone.trim() || null,
+        bio: bio.trim() || null,
+        country: country.trim() || null,
+        city: city.trim() || null,
       });
-      if (res.data.success && res.data.data?.token) {
-        login(res.data.data.token, res.data.data.user);
+      if (res.data?.success) {
+        await refreshUser();
+        setShowEditProfile(false);
+        showToast('تم حفظ بيانات الحساب بنجاح');
+      } else {
+        showToast(res.data?.message || 'تعذر حفظ التغييرات', 'error');
       }
-    } catch (e) {
-      console.error('Quick login error:', e);
+    } catch {
+      showToast('تعذر حفظ البيانات، تأكد من الاتصال وحاول مجدداً', 'error');
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const handleBecomeDeveloper = async () => {
+    setUpgradingRole(true);
+    const ok = await becomeDeveloper();
+    setUpgradingRole(false);
+    if (ok) {
+      showToast('تمت ترقية حسابك إلى حساب مطور بنجاح!');
+    } else {
+      showToast('تعذر ترقية الحساب حالياً', 'error');
     }
   };
 
@@ -99,790 +119,289 @@ export const ProfilePage: React.FC = () => {
     : user?.roles?.includes('moderator')
     ? 'مشرف معتمد'
     : user?.roles?.includes('developer')
-    ? 'مطور تطبيقات PWA'
-    : 'مستخدم نشط';
+    ? 'مطور تطبيقات'
+    : 'مستخدم';
+
+  const displayInitial = user?.first_name
+    ? user.first_name.charAt(0).toUpperCase()
+    : user?.username?.charAt(0).toUpperCase() || 'U';
 
   return (
-    <div style={{ maxWidth: '960px', margin: '0 auto', width: '100%', paddingBottom: '3rem' }}>
-      {/* 1. رأس صفحة الحساب */}
-      {token && user ? (
+    <div className="gp-settings-container">
+      <h1 style={{ fontSize: '1.35rem', fontWeight: 800, margin: '0 0 1rem 0', color: 'var(--text-main)' }}>
+        الحساب والإعدادات
+      </h1>
+
+      {statusMsg && (
         <div
           style={{
-            background: 'linear-gradient(135deg, #0f172a 0%, #1e295f 50%, #2563eb 100%)',
-            borderRadius: 'var(--radius-xl)',
-            color: 'white',
-            padding: '2rem',
-            marginBottom: '2rem',
-            boxShadow: 'var(--shadow-md)',
+            padding: '0.8rem 1rem',
+            borderRadius: '12px',
+            marginBottom: '1rem',
+            fontSize: '0.88rem',
+            fontWeight: 600,
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.5rem',
+            background: statusMsg.type === 'success' ? 'var(--success-bg)' : '#fef2f2',
+            color: statusMsg.type === 'success' ? 'var(--success-text)' : '#b91c1c',
+            border: `1px solid ${statusMsg.type === 'success' ? 'var(--success-border)' : '#fecaca'}`,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap' }}>
-            <div
-              style={{
-                width: '72px',
-                height: '72px',
-                borderRadius: 'var(--radius-lg)',
-                background: 'rgba(255, 255, 255, 0.15)',
-                border: '1.5px solid rgba(255, 255, 255, 0.25)',
-                backdropFilter: 'blur(8px)',
-                color: 'white',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '1.8rem',
-                fontWeight: 800,
-              }}
-            >
-              {user.first_name ? user.first_name.charAt(0).toUpperCase() : user.name?.charAt(0).toUpperCase() || 'U'}
-            </div>
+          <CheckCircle2 size={16} />
+          <span>{statusMsg.text}</span>
+        </div>
+      )}
 
-            <div style={{ flex: 1, minWidth: '220px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                <h2 style={{ fontSize: '1.55rem', fontWeight: 800, margin: 0 }}>
-                  {user.first_name ? `${user.first_name} ${user.last_name || ''}` : user.name}
-                </h2>
-                <span
-                  style={{
-                    background: 'rgba(255,255,255,0.2)',
-                    backdropFilter: 'blur(8px)',
-                    padding: '0.2rem 0.85rem',
-                    borderRadius: 'var(--radius-full)',
-                    fontSize: '0.8rem',
-                    fontWeight: 700,
-                  }}
-                >
-                  {roleTitle}
-                </span>
-
-                {user.is_verified ? (
-                  <span
-                    style={{
-                      background: 'rgba(16, 185, 129, 0.2)',
-                      color: '#34d399',
-                      padding: '0.2rem 0.65rem',
-                      borderRadius: 'var(--radius-full)',
-                      fontSize: '0.76rem',
-                      fontWeight: 700,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.3rem',
-                    }}
-                  >
-                    <CheckCircle2 size={12} />
-                    <span>حساب موثق الهوية</span>
-                  </span>
-                ) : (
-                  <span
-                    style={{
-                      background: 'rgba(255, 255, 255, 0.1)',
-                      color: 'rgba(255, 255, 255, 0.75)',
-                      padding: '0.2rem 0.65rem',
-                      borderRadius: 'var(--radius-full)',
-                      fontSize: '0.76rem',
-                    }}
-                  >
-                    حساب مسجل
-                  </span>
-                )}
-              </div>
-              <p style={{ opacity: 0.85, fontSize: '0.9rem', margin: '0.35rem 0 0 0' }}>
-                @{user.username || 'username'} • {user.email}
-              </p>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
-              {/* زر الترقية إلى مطور */}
-              {!isDeveloper && (
-                <button
-                  type="button"
-                  disabled={upgradingRole}
-                  onClick={async () => {
-                    setUpgradingRole(true);
-                    const ok = await becomeDeveloper();
-                    if (ok) {
-                      await refreshUser();
-                      setUpgradeMsg('🎉 تم تفعيل وضع المطور لحسابك بنجاح!');
-                      setTimeout(() => setUpgradeMsg(null), 4000);
-                    }
-                    setUpgradingRole(false);
-                  }}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    background: '#10b981',
-                    border: 'none',
-                    color: 'white',
-                    padding: '0.65rem 1.15rem',
-                    borderRadius: 'var(--radius-sm)',
-                    cursor: 'pointer',
-                    fontSize: '0.88rem',
-                    fontWeight: 700,
-                  }}
-                >
-                  <UserPlus size={16} />
-                  <span>{upgradingRole ? 'جاري الترقية...' : 'الترقية إلى مطور'}</span>
-                </button>
-              )}
-
-              {/* زر لوحة تحكم المطور */}
-              {isDeveloper && (
-                <Link
-                  to="/developer/dashboard"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    background: 'var(--primary)',
-                    border: 'none',
-                    color: 'white',
-                    padding: '0.65rem 1.15rem',
-                    borderRadius: 'var(--radius-sm)',
-                    textDecoration: 'none',
-                    fontSize: '0.88rem',
-                    fontWeight: 700,
-                  }}
-                >
-                  <span>لوحة تحكم المطور</span>
-                </Link>
-              )}
-
-              {/* زر لوحة الإدارة */}
-              {(isAdmin || isModerator) && (
-                <Link
-                  to="/admin"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    background: 'rgba(255, 255, 255, 0.15)',
-                    border: '1px solid rgba(255, 255, 255, 0.3)',
-                    color: 'white',
-                    padding: '0.65rem 1.15rem',
-                    borderRadius: 'var(--radius-sm)',
-                    textDecoration: 'none',
-                    fontSize: '0.88rem',
-                    fontWeight: 700,
-                  }}
-                >
-                  <Shield size={16} />
-                  <span>لوحة الإدارة</span>
-                </Link>
-              )}
-
-              <button
-                onClick={() => {
-                  logout();
-                  navigate('/');
-                }}
+      {/* 1. بطاقة الحساب (أسلوب قوقل بلاي) */}
+      {token && user ? (
+        <div className="gp-account-card">
+          <div className="gp-account-left">
+            <div className="gp-account-avatar">{displayInitial}</div>
+            <div className="gp-account-meta">
+              <h2>{user.full_name || `${user.first_name} ${user.last_name}`.trim() || user.username}</h2>
+              <p>{user.email}</p>
+              <span
                 style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  background: 'rgba(239, 68, 68, 0.15)',
-                  border: '1px solid rgba(239, 68, 68, 0.3)',
-                  color: '#fca5a5',
-                  padding: '0.65rem 1.15rem',
-                  borderRadius: 'var(--radius-sm)',
-                  cursor: 'pointer',
-                  fontSize: '0.88rem',
+                  display: 'inline-block',
+                  marginTop: '0.3rem',
+                  fontSize: '0.72rem',
                   fontWeight: 700,
+                  padding: '0.15rem 0.55rem',
+                  borderRadius: '999px',
+                  background: 'var(--primary-50)',
+                  color: 'var(--primary)',
                 }}
               >
-                <LogOut size={16} />
-                <span>تسجيل الخروج</span>
-              </button>
+                {roleTitle}
+              </span>
             </div>
           </div>
 
-          {upgradeMsg && (
-            <div
-              style={{
-                marginTop: '1rem',
-                background: 'rgba(16, 185, 129, 0.25)',
-                border: '1px solid #10b981',
-                color: '#ecfdf5',
-                padding: '0.65rem 1rem',
-                borderRadius: 'var(--radius-sm)',
-                fontSize: '0.88rem',
-                fontWeight: 700,
-              }}
-            >
-              {upgradeMsg}
-            </div>
-          )}
+          <button
+            type="button"
+            onClick={logout}
+            className="btn btn-outline"
+            style={{ borderRadius: '999px', padding: '0.45rem 1rem', fontSize: '0.84rem', color: '#dc2626', borderColor: '#fecaca' }}
+          >
+            <LogOut size={15} />
+            <span>خروج</span>
+          </button>
         </div>
       ) : (
-        /* رأس بطاقة الزائر المتناسقة */
-        <div
-          style={{
-            background: 'linear-gradient(135deg, #0f172a 0%, #1e295f 100%)',
-            borderRadius: 'var(--radius-xl)',
-            color: 'white',
-            padding: '2rem',
-            marginBottom: '2rem',
-            boxShadow: 'var(--shadow-md)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap' }}>
-            <div
-              style={{
-                width: '72px',
-                height: '72px',
-                borderRadius: 'var(--radius-lg)',
-                background: 'rgba(37, 99, 235, 0.25)',
-                border: '1px solid rgba(255, 255, 255, 0.2)',
-                color: 'white',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <UserIcon size={34} />
+        <div className="gp-account-card">
+          <div className="gp-account-left">
+            <div className="gp-account-avatar" style={{ background: 'var(--bg-subtle)', color: 'var(--text-muted)' }}>
+              <UserIcon size={24} />
             </div>
-
-            <div style={{ flex: 1, minWidth: '220px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                <h2 style={{ fontSize: '1.55rem', fontWeight: 800, margin: 0 }}>
-                  حساب زائر (وضع الاستكشاف)
-                </h2>
-                <span
-                  style={{
-                    background: 'rgba(255,255,255,0.15)',
-                    padding: '0.2rem 0.85rem',
-                    borderRadius: 'var(--radius-full)',
-                    fontSize: '0.8rem',
-                    fontWeight: 700,
-                  }}
-                >
-                  زائر نشط
-                </span>
-              </div>
-              <p style={{ opacity: 0.85, fontSize: '0.9rem', margin: '0.35rem 0 0 0' }}>
-                تصفح واستكشف التطبيقات، أو سجّل دخولك لحفظ المفضلات والتقييم
-              </p>
-            </div>
-
-            <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
-              <Link
-                to="/login"
-                className="btn btn-primary"
-                style={{ padding: '0.65rem 1.25rem' }}
-              >
-                <LogIn size={16} />
-                <span>دخول</span>
-              </Link>
-              <Link
-                to="/register"
-                className="btn btn-outline"
-                style={{ padding: '0.65rem 1.25rem', color: 'white', borderColor: 'rgba(255,255,255,0.25)', background: 'transparent' }}
-              >
-                <UserPlus size={16} />
-                <span>حساب جديد</span>
-              </Link>
+            <div className="gp-account-meta">
+              <h2>مرحباً بك في PWA Store</h2>
+              <p>سجّل دخولك لمزامنة تطبيقاتك والمفضلة</p>
             </div>
           </div>
 
-          <div
-            style={{
-              marginTop: '1.25rem',
-              paddingTop: '1rem',
-              borderTop: '1px solid rgba(255,255,255,0.12)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: '0.75rem',
-              fontSize: '0.82rem',
-            }}
-          >
-            <span style={{ opacity: 0.9 }}>⚡ تجربة سريعة للتحكيم والاختبار:</span>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <button
-                type="button"
-                onClick={() => handleQuickDemoLogin('dev')}
-                style={{
-                  background: 'rgba(255,255,255,0.15)',
-                  border: '1px solid rgba(255,255,255,0.2)',
-                  color: 'white',
-                  padding: '0.35rem 0.85rem',
-                  borderRadius: 'var(--radius-xs)',
-                  cursor: 'pointer',
-                  fontWeight: 700,
-                  fontSize: '0.8rem',
-                }}
-              >
-                دخول كـ مطور 👨‍💻
-              </button>
-              <button
-                type="button"
-                onClick={() => handleQuickDemoLogin('user')}
-                style={{
-                  background: 'rgba(255,255,255,0.15)',
-                  border: '1px solid rgba(255,255,255,0.2)',
-                  color: 'white',
-                  padding: '0.35rem 0.85rem',
-                  borderRadius: 'var(--radius-xs)',
-                  cursor: 'pointer',
-                  fontWeight: 700,
-                  fontSize: '0.8rem',
-                }}
-              >
-                دخول كـ مستخدم 👤
-              </button>
-            </div>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <Link to="/login" className="btn btn-primary" style={{ borderRadius: '999px', padding: '0.45rem 1rem', fontSize: '0.85rem' }}>
+              <LogIn size={15} />
+              <span>دخول</span>
+            </Link>
+            <Link to="/register" className="btn btn-outline" style={{ borderRadius: '999px', padding: '0.45rem 1rem', fontSize: '0.85rem' }}>
+              <UserPlus size={15} />
+              <span>حساب جديد</span>
+            </Link>
           </div>
         </div>
       )}
 
-      {/* 2. شريط التبويبات الفاخر */}
-      <div
-        style={{
-          display: 'flex',
-          gap: '0.5rem',
-          borderBottom: '1px solid var(--border)',
-          marginBottom: '2rem',
-          overflowX: 'auto',
-          paddingBottom: '0.35rem',
-        }}
-      >
-        <button
-          onClick={() => setActiveTab('info')}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            padding: '0.65rem 1.15rem',
-            borderRadius: 'var(--radius-sm)',
-            border: 'none',
-            background: activeTab === 'info' ? 'var(--primary-50)' : 'transparent',
-            color: activeTab === 'info' ? 'var(--primary)' : 'var(--text-muted)',
-            fontWeight: 700,
-            fontSize: '0.9rem',
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-          }}
-        >
-          <UserIcon size={17} />
-          <span>المعلومات الشخصية</span>
-        </button>
+      {/* 2. إدارة التطبيقات والجهاز (مثل قوقل بلاي) */}
+      <div className="gp-settings-group">
+        <div className="gp-settings-group-title">إدارة التطبيقات والجهاز</div>
 
-        <button
-          onClick={() => setActiveTab('preferences')}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            padding: '0.65rem 1.15rem',
-            borderRadius: 'var(--radius-sm)',
-            border: 'none',
-            background: activeTab === 'preferences' ? 'var(--primary-50)' : 'transparent',
-            color: activeTab === 'preferences' ? 'var(--primary)' : 'var(--text-muted)',
-            fontWeight: 700,
-            fontSize: '0.9rem',
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-          }}
-        >
-          <SettingsIcon size={17} />
-          <span>إعدادات المتجر والمظهر</span>
-        </button>
+        <Link to="/me/installations" className="gp-setting-item">
+          <div className="gp-setting-item-left">
+            <div className="gp-setting-icon"><Smartphone size={18} /></div>
+            <div className="gp-setting-text">
+              <strong>تطبيقاتي المثبتة</strong>
+              <span>عرض وإدارة التطبيقات التي قمت بتثبيتها</span>
+            </div>
+          </div>
+          <ChevronLeft size={18} color="var(--text-muted)" />
+        </Link>
 
-        <button
-          onClick={() => setActiveTab('activity')}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            padding: '0.65rem 1.15rem',
-            borderRadius: 'var(--radius-sm)',
-            border: 'none',
-            background: activeTab === 'activity' ? 'var(--primary-50)' : 'transparent',
-            color: activeTab === 'activity' ? 'var(--primary)' : 'var(--text-muted)',
-            fontWeight: 700,
-            fontSize: '0.9rem',
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-          }}
-        >
-          <Activity size={17} />
-          <span>النشاط والتطبيقات</span>
-        </button>
-
-        {token && (
-          <button
-            onClick={() => setActiveTab('security')}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              padding: '0.65rem 1.15rem',
-              borderRadius: 'var(--radius-sm)',
-              border: 'none',
-              background: activeTab === 'security' ? 'var(--primary-50)' : 'transparent',
-              color: activeTab === 'security' ? 'var(--primary)' : 'var(--text-muted)',
-              fontWeight: 700,
-              fontSize: '0.9rem',
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-            }}
-          >
-            <KeyRound size={17} />
-            <span>الأمان وكلمة المرور</span>
-          </button>
-        )}
+        <Link to="/favorites" className="gp-setting-item">
+          <div className="gp-setting-item-left">
+            <div className="gp-setting-icon"><Heart size={18} /></div>
+            <div className="gp-setting-text">
+              <strong>المفضلة</strong>
+              <span>التطبيقات المحفوظة للوصول السريع</span>
+            </div>
+          </div>
+          <ChevronLeft size={18} color="var(--text-muted)" />
+        </Link>
       </div>
 
-      {/* 3. محتويات التبويبات */}
-      {activeTab === 'info' && (
-        <div
-          style={{
-            background: 'var(--bg-card)',
-            border: '1px solid var(--border)',
-            borderRadius: 'var(--radius-xl)',
-            padding: '2rem',
-            boxShadow: 'var(--shadow-xs)',
-          }}
-        >
-          <h3 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: '0.35rem' }}>
-            البيانات الشخصية
-          </h3>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '1.75rem' }}>
-            {token
-              ? 'تعديل بيانات ملفك التعريفي ومعلومات التواصل الخاصة بك'
-              : 'قم بتسجيل الدخول لتعديل وحفظ بياناتك الشخصية سحابياً عبر قاعدة البيانات'}
-          </p>
+      {/* 3. الإعدادات العامة (المظهر واللغة والتخزين) */}
+      <div className="gp-settings-group">
+        <div className="gp-settings-group-title">الإعدادات العامة</div>
 
-          {saveSuccess && (
-            <div
-              style={{
-                background: 'var(--success-bg)',
-                border: '1px solid var(--success-border)',
-                color: 'var(--success-text)',
-                padding: '0.75rem 1.25rem',
-                borderRadius: 'var(--radius-sm)',
-                marginBottom: '1.5rem',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.65rem',
-                fontWeight: 700,
-              }}
-            >
-              <CheckCircle2 size={18} />
-              <span>تم حفظ التعديلات بنجاح!</span>
+        <button type="button" onClick={toggleTheme} className="gp-setting-item">
+          <div className="gp-setting-item-left">
+            <div className="gp-setting-icon">
+              {theme === 'dark' ? <Moon size={18} /> : <Sun size={18} />}
             </div>
+            <div className="gp-setting-text">
+              <strong>المظهر</strong>
+              <span>{theme === 'dark' ? 'الوضع الداكن مُفعّل (اضغط للتبديل)' : 'الوضع الفاتح مُفعّل (اضغط للتبديل)'}</span>
+            </div>
+          </div>
+          <span className="gp-install-pill">{theme === 'dark' ? 'داكن' : 'فاتح'}</span>
+        </button>
+
+        <div className="gp-setting-item" style={{ cursor: 'default' }}>
+          <div className="gp-setting-item-left">
+            <div className="gp-setting-icon"><Globe size={18} /></div>
+            <div className="gp-setting-text">
+              <strong>اللغة</strong>
+              <span>العربية (الافتراضية)</span>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" onClick={handleClearCache} className="gp-setting-item">
+          <div className="gp-setting-item-left">
+            <div className="gp-setting-icon"><Trash2 size={18} /></div>
+            <div className="gp-setting-text">
+              <strong>مسح ذاكرة التخزين المؤقت</strong>
+              <span>تحرير المساحة وتحديث بيانات المتجر</span>
+            </div>
+          </div>
+          <ChevronLeft size={18} color="var(--text-muted)" />
+        </button>
+      </div>
+
+      {/* 4. البيانات الشخصية والحساب (عند تسجيل الدخول) */}
+      {token && user && (
+        <div className="gp-settings-group">
+          <div className="gp-settings-group-title">الحساب والأمان</div>
+
+          <button
+            type="button"
+            onClick={() => setShowEditProfile((prev) => !prev)}
+            className="gp-setting-item"
+          >
+            <div className="gp-setting-item-left">
+              <div className="gp-setting-icon"><UserIcon size={18} /></div>
+              <div className="gp-setting-text">
+                <strong>البيانات الشخصية</strong>
+                <span>تعديل الاسم، رقم الهاتف، والمدينة</span>
+              </div>
+            </div>
+            <ChevronLeft size={18} color="var(--text-muted)" />
+          </button>
+
+          {showEditProfile && (
+            <form
+              onSubmit={handleSaveProfile}
+              style={{ padding: '1rem 1.15rem', borderTop: '1px solid var(--border)', display: 'grid', gap: '0.75rem' }}
+            >
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem' }}>
+                <div>
+                  <label style={{ fontSize: '0.8rem', fontWeight: 600, display: 'block', marginBottom: '0.25rem' }}>الاسم الأول</label>
+                  <input className="input-field" value={firstName} onChange={(e) => setFirstName(e.target.value)} required />
+                </div>
+                <div>
+                  <label style={{ fontSize: '0.8rem', fontWeight: 600, display: 'block', marginBottom: '0.25rem' }}>الاسم الأخير</label>
+                  <input className="input-field" value={lastName} onChange={(e) => setLastName(e.target.value)} required />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem' }}>
+                <div>
+                  <label style={{ fontSize: '0.8rem', fontWeight: 600, display: 'block', marginBottom: '0.25rem' }}>رقم الهاتف</label>
+                  <input className="input-field" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="اختياري" />
+                </div>
+                <div>
+                  <label style={{ fontSize: '0.8rem', fontWeight: 600, display: 'block', marginBottom: '0.25rem' }}>المدينة</label>
+                  <input className="input-field" value={city} onChange={(e) => setCity(e.target.value)} placeholder="اختياري" />
+                </div>
+              </div>
+
+              <div>
+                <label style={{ fontSize: '0.8rem', fontWeight: 600, display: 'block', marginBottom: '0.25rem' }}>نبذة عنك</label>
+                <textarea className="input-field" rows={2} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="اكتب نبذة قصيرة..." />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+                <button type="button" onClick={() => setShowEditProfile(false)} className="btn btn-outline">
+                  إلغاء
+                </button>
+                <button type="submit" disabled={savingProfile} className="btn btn-primary">
+                  <Save size={15} />
+                  <span>{savingProfile ? 'جاري الحفظ...' : 'حفظ التغييرات'}</span>
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      )}
+
+      {/* 5. بوابة المطورين والإدارة */}
+      {token && user && (
+        <div className="gp-settings-group">
+          <div className="gp-settings-group-title">المطورون والإدارة</div>
+
+          {isDeveloper || isAdmin ? (
+            <Link to="/developer/dashboard" className="gp-setting-item">
+              <div className="gp-setting-item-left">
+                <div className="gp-setting-icon"><Code2 size={18} /></div>
+                <div className="gp-setting-text">
+                  <strong>لوحة تحكم المطور</strong>
+                  <span>إدارة تطبيقاتك وإحصائيات التثبيت</span>
+                </div>
+              </div>
+              <ChevronLeft size={18} color="var(--text-muted)" />
+            </Link>
+          ) : (
+            <button type="button" onClick={handleBecomeDeveloper} disabled={upgradingRole} className="gp-setting-item">
+              <div className="gp-setting-item-left">
+                <div className="gp-setting-icon"><Code2 size={18} /></div>
+                <div className="gp-setting-text">
+                  <strong>الترقية إلى حساب مطور</strong>
+                  <span>{upgradingRole ? 'جاري الترقية...' : 'انشر تطبيقات PWA الخاصة بك في المتجر'}</span>
+                </div>
+              </div>
+              <span className="gp-install-pill">ترقية</span>
+            </button>
           )}
 
-          <form onSubmit={handleSaveInfo}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.25rem', marginBottom: '1.25rem' }}>
-              <div className="form-group" style={{ marginBottom: 0 }}>
-                <label className="form-label">الاسم الأول</label>
-                <input
-                  type="text"
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  disabled={!token}
-                  placeholder={token ? 'أحمد' : 'زائر'}
-                  className="form-input"
-                />
+          {(isModerator || isAdmin) && (
+            <Link to="/admin" className="gp-setting-item">
+              <div className="gp-setting-item-left">
+                <div className="gp-setting-icon"><Shield size={18} /></div>
+                <div className="gp-setting-text">
+                  <strong>لوحة الإدارة والإشراف</strong>
+                  <span>مراجعة التطبيقات المعلقة والبلاغات</span>
+                </div>
               </div>
-
-              <div className="form-group" style={{ marginBottom: 0 }}>
-                <label className="form-label">اسم العائلة</label>
-                <input
-                  type="text"
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  disabled={!token}
-                  placeholder={token ? 'الغامدي' : 'المتجر'}
-                  className="form-input"
-                />
-              </div>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.25rem', marginBottom: '1.25rem' }}>
-              <div className="form-group" style={{ marginBottom: 0 }}>
-                <label className="form-label">رقم الهاتف</label>
-                <input
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  disabled={!token}
-                  placeholder="05XXXXXXXX"
-                  className="form-input"
-                />
-              </div>
-
-              <div className="form-group" style={{ marginBottom: 0 }}>
-                <label className="form-label">المدينة والدولة</label>
-                <input
-                  type="text"
-                  value={`${city} - ${country}`}
-                  onChange={(e) => setCity(e.target.value)}
-                  disabled={!token}
-                  className="form-input"
-                />
-              </div>
-            </div>
-
-            <div className="form-group" style={{ marginBottom: '1.75rem' }}>
-              <label className="form-label">نبذة تعريفية (Bio)</label>
-              <textarea
-                rows={3}
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                disabled={!token}
-                placeholder="مطور شغوف بتطبيقات الويب التقدمية..."
-                className="form-textarea"
-              />
-            </div>
-
-            {token ? (
-              <button
-                type="submit"
-                className="btn btn-primary"
-                style={{ padding: '0.75rem 1.75rem' }}
-              >
-                <Save size={17} />
-                <span>حفظ التعديلات</span>
-              </button>
-            ) : (
-              <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-                <Link to="/login" className="btn btn-primary" style={{ padding: '0.65rem 1.25rem' }}>
-                  تسجيل الدخول لحفظ البيانات
-                </Link>
-                <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                  البيانات الحالية للعرض التوضيحي فقط
-                </span>
-              </div>
-            )}
-          </form>
+              <ChevronLeft size={18} color="var(--text-muted)" />
+            </Link>
+          )}
         </div>
       )}
 
-      {/* تبويب إعدادات المظهر */}
-      {activeTab === 'preferences' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-          <div
-            style={{
-              background: 'var(--bg-card)',
-              border: '1px solid var(--border)',
-              borderRadius: 'var(--radius-xl)',
-              padding: '2rem',
-              boxShadow: 'var(--shadow-xs)',
-            }}
-          >
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: '0.35rem' }}>
-              مظهر المتجر (الثيم)
-            </h3>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
-              اختر وضع العرض المريح لعينيك
-            </p>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', maxWidth: '440px' }}>
-              <div
-                onClick={() => handleThemeChange('light')}
-                style={{
-                  padding: '1.25rem',
-                  borderRadius: 'var(--radius-md)',
-                  border: theme === 'light' ? '2px solid var(--primary)' : '1px solid var(--border)',
-                  background: theme === 'light' ? 'var(--primary-50)' : 'var(--bg-subtle)',
-                  cursor: 'pointer',
-                  textAlign: 'center',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                <Sun size={26} color="#f59e0b" style={{ margin: '0 auto 0.5rem' }} />
-                <div style={{ fontWeight: 700, color: 'var(--text-main)', fontSize: '0.95rem' }}>الوضع الفاتح</div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
-                  ألوان ناصعة ومريحة نهاراً
-                </div>
-              </div>
-
-              <div
-                onClick={() => handleThemeChange('dark')}
-                style={{
-                  padding: '1.25rem',
-                  borderRadius: 'var(--radius-md)',
-                  border: theme === 'dark' ? '2px solid var(--primary)' : '1px solid var(--border)',
-                  background: theme === 'dark' ? 'var(--primary-50)' : 'var(--bg-subtle)',
-                  cursor: 'pointer',
-                  textAlign: 'center',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                <Moon size={26} color="var(--primary)" style={{ margin: '0 auto 0.5rem' }} />
-                <div style={{ fontWeight: 700, color: 'var(--text-main)', fontSize: '0.95rem' }}>الوضع الداكن</div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
-                  راحة للعين وتوفير للبطارية
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* قسم الأوفلاين والكاش */}
-          <div
-            style={{
-              background: 'var(--bg-card)',
-              border: '1px solid var(--border)',
-              borderRadius: 'var(--radius-xl)',
-              padding: '2rem',
-              boxShadow: 'var(--shadow-xs)',
-            }}
-          >
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: '0.35rem' }}>
-              تخزين تطبيقات PWA ووضع الأوفلاين
-            </h3>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
-              إدارة الذاكرة المخبأة المؤقتة (Cache Storage) لضمان سرعة تحميل فائقة وعمل المتجر بدون إنترنت.
-            </p>
-
-            {cacheCleared && (
-              <div
-                style={{
-                  background: 'var(--success-bg)',
-                  border: '1px solid var(--success-border)',
-                  color: 'var(--success-text)',
-                  padding: '0.75rem 1rem',
-                  borderRadius: 'var(--radius-xs)',
-                  marginBottom: '1rem',
-                  fontSize: '0.88rem',
-                  fontWeight: 700,
-                }}
-              >
-                تم مسح الذاكرة المؤقتة بنجاح وتحديث الكاش!
-              </div>
-            )}
-
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
-              <div>
-                <div style={{ fontWeight: 700, color: 'var(--text-main)', fontSize: '0.95rem' }}>
-                  مسح ملفات التخزين المؤقت
-                </div>
-                <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
-                  سيتم تنزيل أحدث نسخة من ملفات المتجر والصور تلقائياً
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleClearCache}
-                className="btn btn-outline"
-                style={{ fontSize: '0.88rem' }}
-              >
-                <Trash2 size={16} color="var(--primary)" />
-                <span>مسح الكاش وتحديث</span>
-              </button>
+      {/* 6. حول التطبيق */}
+      <div className="gp-settings-group">
+        <div className="gp-settings-group-title">حول متجر PWA Store</div>
+        <div className="gp-setting-item" style={{ cursor: 'default' }}>
+          <div className="gp-setting-item-left">
+            <div className="gp-setting-icon"><Info size={18} /></div>
+            <div className="gp-setting-text">
+              <strong>الإصدار</strong>
+              <span>PWA Store v1.0.0 — يدعم التثبيت والعمل دون اتصال</span>
             </div>
           </div>
         </div>
-      )}
-
-      {/* تبويب النشاط */}
-      {activeTab === 'activity' && (
-        <div
-          style={{
-            background: 'var(--bg-card)',
-            border: '1px solid var(--border)',
-            borderRadius: 'var(--radius-xl)',
-            padding: '2rem',
-            boxShadow: 'var(--shadow-xs)',
-          }}
-        >
-          <h3 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: '0.35rem' }}>
-            نشاطك وسجل التطبيقات
-          </h3>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '1.75rem' }}>
-            نظرة سريعة على استخدامك لمتجر تطبيقات الويب التقدمية
-          </p>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.25rem' }}>
-            <div style={{ padding: '1.5rem', background: 'var(--bg-subtle)', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)', textAlign: 'center' }}>
-              <div style={{ fontSize: '2.2rem', fontWeight: 800, color: 'var(--primary)', marginBottom: '0.35rem' }}>
-                {token ? '5' : '1'}
-              </div>
-              <div style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--text-main)' }}>
-                تطبيقات مثبتة
-              </div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-                تعمل كـ PWA على جهازك
-              </div>
-            </div>
-
-            <div style={{ padding: '1.5rem', background: 'var(--bg-subtle)', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)', textAlign: 'center' }}>
-              <div style={{ fontSize: '2.2rem', fontWeight: 800, color: 'var(--favorite-heart)', marginBottom: '0.35rem' }}>
-                ❤️
-              </div>
-              <div style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--text-main)' }}>
-                التطبيقات المفضلة
-              </div>
-              <Link to="/favorites" style={{ display: 'block', fontSize: '0.82rem', color: 'var(--primary)', marginTop: '0.25rem', fontWeight: 700 }}>
-                استعراض المفضلة ←
-              </Link>
-            </div>
-
-            <div style={{ padding: '1.5rem', background: 'var(--bg-subtle)', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)', textAlign: 'center' }}>
-              <div style={{ fontSize: '2.2rem', fontWeight: 800, color: 'var(--success)', marginBottom: '0.35rem' }}>
-                0 MB
-              </div>
-              <div style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--text-main)' }}>
-                مساحة الذاكرة المستهلكة
-              </div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-                توفير بنسبة 100% مقارنة بالمتجر التقليدي
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* تبويب الأمان */}
-      {activeTab === 'security' && token && (
-        <div
-          style={{
-            background: 'var(--bg-card)',
-            border: '1px solid var(--border)',
-            borderRadius: 'var(--radius-xl)',
-            padding: '2rem',
-            boxShadow: 'var(--shadow-xs)',
-          }}
-        >
-          <h3 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: '0.35rem' }}>
-            تغيير كلمة المرور
-          </h3>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '1.75rem' }}>
-            حافظ على أمان حسابك باختيار كلمة مرور قوية
-          </p>
-
-          <form onSubmit={handleSaveInfo} style={{ maxWidth: '440px' }}>
-            <div className="form-group">
-              <label className="form-label">كلمة المرور الحالية</label>
-              <input
-                type="password"
-                placeholder="••••••••"
-                className="form-input"
-              />
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">كلمة المرور الجديدة</label>
-              <input
-                type="password"
-                placeholder="••••••••"
-                className="form-input"
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="btn btn-primary"
-              style={{ padding: '0.75rem 1.75rem' }}
-            >
-              تحديث كلمة المرور
-            </button>
-          </form>
-        </div>
-      )}
+      </div>
     </div>
   );
 };
