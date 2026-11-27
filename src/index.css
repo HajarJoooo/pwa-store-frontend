@@ -6970,3 +6970,65 @@ select.form-text-input {
   color: var(--text-main);
   cursor: pointer;
 }
+
+
+/* ==========================================================================
+   FLOATING GLASS PILL BOTTOM NAVIGATION (iOS / MODERN APP STYLE)
+   ========================================================================== */
+@media (max-width: 899px) {
+  .mobile-bottom-nav {
+    position: fixed !important;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+    left: 12px !important;
+    right: 12px !important;
+    width: auto !important;
+    max-width: 460px;
+    margin: 0 auto;
+    padding: 5px 6px !important;
+    border-radius: 999px !important;
+    background: rgba(255, 255, 255, 0.82) !important;
+    backdrop-filter: blur(22px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.7) !important;
+  }
+
+  [data-theme='dark'] .mobile-bottom-nav {
+    background: rgba(20, 26, 38, 0.78) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  }
+
+  .bottom-nav-inner {
+    height: 54px !important;
+    gap: 2px;
+  }
+
+  .bottom-nav-item {
+    height: 100%;
+    justify-content: center;
+    border-radius: 999px;
+    padding: 4px 2px;
+    transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+  }
+
+  .bottom-nav-item:active {
+    transform: scale(0.95);
+  }
+
+  .bottom-nav-item.active {
+    background: rgba(37, 99, 235, 0.12);
+  }
+
+  [data-theme='dark'] .bottom-nav-item.active {
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  .bottom-nav-item.active .nav-icon-container {
+    background: transparent !important;
+  }
+
+  .content-area {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
