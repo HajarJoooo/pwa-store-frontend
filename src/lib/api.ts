@@ -1,15 +1,7 @@
 import axios from 'axios';
 
-// في التطوير المحلي وشبكة الجوال نستخدم الـ Proxy الداخلي لتفادي حظر الـ CORS
-export const API_BASE_URL =
-  typeof window !== 'undefined' &&
-  (window.location.hostname === 'localhost' ||
-    window.location.hostname === '127.0.0.1' ||
-    window.location.hostname.startsWith('192.168.') ||
-    window.location.hostname.startsWith('10.') ||
-    window.location.hostname.startsWith('172.'))
-    ? '/api/v1'
-    : 'https://pwa-store-api.vercel.app/api/v1';
+// نستخدم /api/v1 دائماً (عبر Vite Proxy محلياً و Vercel Rewrites في الإنتاج) لتفادي حظر الـ CORS
+export const API_BASE_URL = '/api/v1';
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
