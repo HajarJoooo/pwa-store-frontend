@@ -31,50 +31,48 @@ export const Header: React.FC<HeaderProps> = ({ isDarkMode, toggleDarkMode }) =>
   const { user, token } = useAuth();
   const navigate = useNavigate();
 
-  const [notifications, setNotifications] = useState<any[]>([
-    {
-      id: 1,
-      type: 'account',
-      title: 'حالة الحساب',
-      text: user?.is_verified ? 'حسابك موثق رسمياً بالهوية لدى إدارة المتجر' : 'تم تفعيل حسابك بنجاح في متجر PWA Store',
-      time: 'الآن',
-      read: false,
-    },
-    {
-      id: 2,
-      type: 'update',
-      title: 'تحديثات المنصة',
-      text: 'تم إطلاق محرك AI Discovery المعتمد على الذكاء الاصطناعي لاكتشاف التطبيقات بدقة.',
-      time: 'مؤخراً',
-      read: true,
-    },
-  ]);
+  const [notifications, setNotifications] = useState<any[]>([]);
 
   // جلب الإشعارات الحقيقية من قاعدة البيانات عند تسجيل الدخول
   useEffect(() => {
-    if (!token) return;
+    if (!token) {
+      setNotifications([]);
+      return;
+    }
 
     apiClient
       .get('/notifications')
       .then((res) => {
-        if (res.data?.success && res.data?.data?.notifications) {
-          const list = res.data.data.notifications.map((n: any) => ({
+        const raw = res.data?.data?.notifications ?? res.data?.data ?? [];
+        if (res.data?.success && Array.isArray(raw)) {
+          const list = raw.map((n: any) => ({
             id: n.id,
             type: n.type || 'system',
             title: n.title,
             text: n.content,
-            time: new Date(n.created_at).toLocaleDateString('ar-EG', { month: 'short', day: 'numeric' }),
-            read: n.is_read,
+            time: n.created_at
+              ? new Date(n.created_at).toLocaleDateString('ar-EG', { month: 'short', day: 'numeric' })
+              : 'الآن',
+            read: Boolean(n.is_read),
           }));
-          if (list.length > 0) {
-            setNotifications(list);
-          }
+          setNotifications(list);
         }
       })
       .catch(() => {});
   }, [token]);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
+
+  const markOneAsRead = async (id: number) => {
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+    if (token) {
+      try {
+        await apiClient.put(`/notifications/${id}/read`);
+      } catch (err) {
+        console.warn('Marking notification as read failed:', err);
+      }
+    }
+  };
 
   const markAllAsRead = async () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
@@ -204,30 +202,36 @@ export const Header: React.FC<HeaderProps> = ({ isDarkMode, toggleDarkMode }) =>
                 </div>
 
                 <div className="notif-items-list">
-                  {notifications.map((item) => (
-                    <div
-                      key={item.id}
-                      className={`notif-item-row ${!item.read ? 'unread' : ''}`}
-                      onClick={() => {
-                        setNotifications((prev) =>
-                          prev.map((n) => (n.id === item.id ? { ...n, read: true } : n))
-                        );
-                      }}
-                    >
-                      <div className="notif-item-icon">
-                        {item.type === 'account' && <ShieldCheck size={16} color="var(--primary)" />}
-                        {item.type === 'review' && <CheckCircle2 size={16} color="#10b981" />}
-                        {item.type === 'update' && <Sparkles size={16} color="#f59e0b" />}
-                      </div>
-                      <div className="notif-item-body">
-                        <div className="notif-item-title-row">
-                          <strong>{item.title}</strong>
-                          <span className="notif-time-tag">{item.time}</span>
-                        </div>
-                        <p>{item.text}</p>
-                      </div>
+                  {notifications.length === 0 ? (
+                    <div style={{ padding: '1.5rem 0.75rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                      لا توجد إشعارات حالياً
                     </div>
-                  ))}
+                  ) : (
+                    notifications.map((item) => (
+                      <div
+                        key={item.id}
+                        className={`notif-item-row ${!item.read ? 'unread' : ''}`}
+                        onClick={() => {
+                          if (!item.read) {
+                            markOneAsRead(item.id);
+                          }
+                        }}
+                      >
+                        <div className="notif-item-icon">
+                          {(item.type === 'account' || item.type === 'developer_verified') && <ShieldCheck size={16} color="var(--primary)" />}
+                          {(item.type === 'review' || item.type === 'review_approved') && <CheckCircle2 size={16} color="#10b981" />}
+                          {item.type !== 'account' && item.type !== 'developer_verified' && item.type !== 'review' && item.type !== 'review_approved' && <Sparkles size={16} color="#f59e0b" />}
+                        </div>
+                        <div className="notif-item-body">
+                          <div className="notif-item-title-row">
+                            <strong>{item.title}</strong>
+                            <span className="notif-time-tag">{item.time}</span>
+                          </div>
+                          <p>{item.text}</p>
+                        </div>
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
             )}

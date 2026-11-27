@@ -135,6 +135,17 @@ export const DeveloperDashboardPage: React.FC = () => {
   };
 
   useEffect(() => {
+    apiClient
+      .get('/categories')
+      .then((res) => {
+        if (res.data?.success && Array.isArray(res.data.data)) {
+          setCategories(res.data.data);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
     if (token && isDeveloper) {
       loadData();
     } else {
