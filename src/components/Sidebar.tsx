@@ -59,7 +59,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggleCollapse 
           {!isCollapsed && (
             <div className="brand-title-wrap">
               <span className="brand-title">PWA Store</span>
-              <span className="brand-subtitle">متجر تطبيقات الويب</span>
+              <span className="brand-subtitle">متجر للتطبيقات</span>
             </div>
           )}
         </Link>

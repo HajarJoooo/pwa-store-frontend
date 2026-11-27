@@ -6766,3 +6766,44 @@ body {
     padding: 1rem;
   }
 }
+
+
+/* Mobile Header Alignment & Clean User Name Pill */
+@media (max-width: 768px) {
+  .header-main-row {
+    gap: 0.5rem;
+    padding: 0 0.5rem;
+    min-width: 0;
+  }
+
+  .header-brand-pill {
+    min-width: 0;
+    flex-shrink: 1;
+  }
+
+  .header-actions-group {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-shrink: 0;
+  }
+
+  .action-circle-btn {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+  }
+
+  .user-profile-badge-btn {
+    padding: 0.3rem 0.7rem !important;
+    border-radius: 999px !important;
+    flex-shrink: 0;
+    max-width: 110px;
+  }
+
+  .user-name-inline {
+    font-size: 0.8rem;
+    font-weight: 700;
+    max-width: 86px;
+  }
+}

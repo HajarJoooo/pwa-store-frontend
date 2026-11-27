@@ -6,7 +6,6 @@ import {
   Moon,
   Sun,
   User as UserIcon,
-  Grid,
   Sparkles,
   X,
   CheckCircle2,
@@ -114,7 +113,7 @@ export const Header: React.FC<HeaderProps> = ({ isDarkMode, toggleDarkMode }) =>
           />
           <div className="header-brand-text">
             <span className="header-brand-name">PWA Store</span>
-            <span className="header-brand-badge">متجر التطبيقات</span>
+            <span className="header-brand-badge">متجر للتطبيقات</span>
           </div>
         </Link>
 
@@ -157,12 +156,6 @@ export const Header: React.FC<HeaderProps> = ({ isDarkMode, toggleDarkMode }) =>
 
         {/* روابط التنقل السريع وأزرار الإجراءات */}
         <div className="header-actions-group">
-          {/* رابط سريع للتصنيفات */}
-          <Link to="/categories" className="header-quick-nav-btn" title="تصفح كافة التصنيفات">
-            <Grid size={16} />
-            <span className="hide-on-mobile-xs">التصنيفات</span>
-          </Link>
-
           {/* زر تبديل الوضع الليلي مع دعم قارئ الشاشة وMicro Interaction */}
           <button
             type="button"
@@ -247,11 +240,8 @@ export const Header: React.FC<HeaderProps> = ({ isDarkMode, toggleDarkMode }) =>
               className="user-profile-badge-btn"
               title="إعدادات الحساب"
             >
-              <div className="user-avatar-tiny">
-                {user.first_name ? user.first_name.charAt(0).toUpperCase() : user.name?.charAt(0).toUpperCase() || 'U'}
-              </div>
               <span className="user-name-inline">
-                {user.first_name || user.name || 'حسابي'}
+                {user.first_name || (user as any).name || user.username || 'حسابي'}
               </span>
             </Link>
           ) : (
