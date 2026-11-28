@@ -86,9 +86,9 @@ export const App: React.FC = () => {
                 </Suspense>
               </main>
             </div>
-
-            <BottomNav />
           </div>
+
+          <BottomNav />
         </FavoritesProvider>
       </AuthProvider>
     </BrowserRouter>
