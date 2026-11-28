@@ -106,7 +106,7 @@ export const LoginPage: React.FC = () => {
             <input
               type="text"
               required
-              placeholder="example@domain.com أو ahmed_dev"
+              placeholder="أدخل البريد الإلكتروني أو اسم المستخدم"
               className="form-input"
               value={loginIdentifier}
               onChange={(e) => setLoginIdentifier(e.target.value)}
@@ -139,33 +139,6 @@ export const LoginPage: React.FC = () => {
             {loading ? 'جاري التحقق والدخول...' : 'تسجيل الدخول'}
           </button>
         </form>
-
-        {/* أزرار التجربة السريعة للتحكيم */}
-        <div style={{ marginTop: '1.75rem', paddingTop: '1.25rem', borderTop: '1px solid var(--border)' }}>
-          <div style={{ textAlign: 'center', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.75rem', fontWeight: 600 }}>
-            ⚡ تجربة سريعة للتحكيم والاختبار بنقرة واحدة:
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
-            <button
-              type="button"
-              onClick={() => handleQuickDemo('dev')}
-              disabled={loading}
-              className="btn btn-outline btn-sm"
-              style={{ fontWeight: 700 }}
-            >
-              دخول كـ مطور 👨‍💻
-            </button>
-            <button
-              type="button"
-              onClick={() => handleQuickDemo('user')}
-              disabled={loading}
-              className="btn btn-outline btn-sm"
-              style={{ fontWeight: 700 }}
-            >
-              دخول كـ مستخدم 👤
-            </button>
-          </div>
-        </div>
 
         <div style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.9rem', color: 'var(--text-muted)' }}>
           ليس لديك حساب؟{' '}

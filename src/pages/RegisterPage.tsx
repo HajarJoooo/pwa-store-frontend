@@ -107,7 +107,7 @@ export const RegisterPage: React.FC = () => {
               <input
                 type="text"
                 required
-                placeholder="أحمد"
+                placeholder="أدخل الاسم الأول"
                 className="form-input"
                 value={firstName}
                 onChange={(e) => setFirstName(e.target.value)}
@@ -118,7 +118,7 @@ export const RegisterPage: React.FC = () => {
               <input
                 type="text"
                 required
-                placeholder="الغامدي"
+                placeholder="أدخل اسم العائلة"
                 className="form-input"
                 value={lastName}
                 onChange={(e) => setLastName(e.target.value)}
@@ -131,7 +131,7 @@ export const RegisterPage: React.FC = () => {
             <input
               type="text"
               required
-              placeholder="ahmed99"
+              placeholder="أدخل اسم المستخدم (بالإنجليزية)"
               className="form-input"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
@@ -143,7 +143,7 @@ export const RegisterPage: React.FC = () => {
             <input
               type="email"
               required
-              placeholder="name@example.com"
+              placeholder="example@email.com"
               className="form-input"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
