@@ -8,18 +8,18 @@ import { BottomNav } from './components/BottomNav';
 import { Footer } from './components/Footer';
 import { OfflineBanner, SkeletonGrid } from './components/UIStates';
 
-// الصفحة الرئيسية مباشرة لتسريع العرض الأول (Fast First Contentful Paint)
+// الصفحات الأساسية تُحمّل مباشرة لتسريع التنقل الفوري بين التبويبات
 import { HomePage } from './pages/HomePage';
+import { SearchPage } from './pages/SearchPage';
+import { PwaDetailPage } from './pages/PwaDetailPage';
+import { CategoriesPage } from './pages/CategoriesPage';
+import { LoginPage } from './pages/LoginPage';
+import { RegisterPage } from './pages/RegisterPage';
+import { MyInstallationsPage } from './pages/MyInstallationsPage';
+import { FavoritesPage } from './pages/FavoritesPage';
+import { ProfilePage } from './pages/ProfilePage';
 
-// الصفحات المتبقية تُحمّل عند الطلب (Code-Splitting) لتسريع الأداء وتقليل حجم الحزم
-const SearchPage = lazy(() => import('./pages/SearchPage').then((m) => ({ default: m.SearchPage })));
-const PwaDetailPage = lazy(() => import('./pages/PwaDetailPage').then((m) => ({ default: m.PwaDetailPage })));
-const CategoriesPage = lazy(() => import('./pages/CategoriesPage').then((m) => ({ default: m.CategoriesPage })));
-const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })));
-const RegisterPage = lazy(() => import('./pages/RegisterPage').then((m) => ({ default: m.RegisterPage })));
-const MyInstallationsPage = lazy(() => import('./pages/MyInstallationsPage').then((m) => ({ default: m.MyInstallationsPage })));
-const FavoritesPage = lazy(() => import('./pages/FavoritesPage').then((m) => ({ default: m.FavoritesPage })));
-const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
+// لوحات التحكم الثقيلة تُحمّل عند الطلب
 const DeveloperDashboardPage = lazy(() => import('./pages/DeveloperDashboardPage').then((m) => ({ default: m.DeveloperDashboardPage })));
 const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })));
 
