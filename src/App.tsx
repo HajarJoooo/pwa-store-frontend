@@ -5,7 +5,6 @@ import { FavoritesProvider } from './context/FavoritesContext';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
 import { BottomNav } from './components/BottomNav';
-import { Footer } from './components/Footer';
 import { OfflineBanner, SkeletonGrid } from './components/UIStates';
 
 // الصفحات الأساسية تُحمّل مباشرة لتسريع التنقل الفوري بين التبويبات
@@ -86,8 +85,6 @@ export const App: React.FC = () => {
                   </Routes>
                 </Suspense>
               </main>
-
-              <Footer />
             </div>
 
             <BottomNav />
