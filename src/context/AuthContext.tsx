@@ -86,14 +86,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return false;
     } catch (err) {
       console.error('Become developer error:', err);
-      // Fallback: update local roles optimistically if endpoint is still deploying
-      if (user) {
-        const updatedRoles = [...(user.roles || []), 'developer'] as any[];
-        const updatedUser = { ...user, roles: updatedRoles };
-        setUser(updatedUser);
-        localStorage.setItem('pwa_user', JSON.stringify(updatedUser));
-        return true;
-      }
       return false;
     }
   };

@@ -7091,3 +7091,61 @@ select.form-text-input {
     margin: 0 !important;
   }
 }
+
+
+/* ==========================================================================
+   ADD-APP MODAL & FORM STABILITY ON MOBILE (ABOVE FLOATING BOTTOM NAV)
+   ========================================================================== */
+.modal-overlay,
+.dev-modal-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 10050 !important;
+  background: rgba(15, 23, 42, 0.6) !important;
+  backdrop-filter: blur(4px);
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0.75rem !important;
+  overflow-y: auto !important;
+}
+
+.dev-modal-card-box,
+.modal-card {
+  background: var(--bg-card) !important;
+  color: var(--text-main) !important;
+  width: 100% !important;
+  max-height: calc(100dvh - 1.5rem) !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch;
+  box-sizing: border-box;
+}
+
+@media (max-width: 768px) {
+  .dev-modal-card-box {
+    padding: 1.15rem !important;
+    border-radius: 18px !important;
+  }
+
+  .form-grid-two {
+    grid-template-columns: 1fr !important;
+    gap: 0.75rem !important;
+  }
+
+  .dev-wizard-stepper {
+    gap: 0.35rem !important;
+    font-size: 0.75rem !important;
+  }
+
+  .dev-modal-actions-footer,
+  .modal-footer-actions {
+    position: sticky;
+    bottom: -1.15rem;
+    background: var(--bg-card);
+    padding: 0.85rem 0 0.5rem 0;
+    margin-top: 1rem;
+    border-top: 1px solid var(--border);
+    z-index: 5;
+  }
+}
