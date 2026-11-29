@@ -7149,3 +7149,41 @@ select.form-text-input {
     z-index: 5;
   }
 }
+
+
+/* ==========================================================================
+   MODAL BACKDROP OVERLAY & CENTERED COMPACT ADD-APP MODAL
+   ========================================================================== */
+.modal-backdrop-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 10050 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 1rem 0.85rem !important;
+  background: rgba(15, 23, 42, 0.62) !important;
+  backdrop-filter: blur(4px);
+  overflow-y: auto !important;
+}
+
+.dev-modal-card-box {
+  max-width: 540px !important;
+  max-height: calc(100dvh - 115px) !important;
+  margin: auto !important;
+  padding: 1.25rem !important;
+  border-radius: 18px !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 768px) {
+  .modal-backdrop-overlay {
+    padding: 0.75rem 0.75rem calc(84px + env(safe-area-inset-bottom, 0px)) 0.75rem !important;
+  }
+
+  .dev-modal-card-box {
+    max-height: calc(100dvh - 105px - env(safe-area-inset-bottom, 0px)) !important;
+    padding: 1rem !important;
+  }
+}
