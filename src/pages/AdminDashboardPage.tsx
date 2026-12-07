@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { apiClient } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import type { PwaItem, Category, User, ApiResponse } from '../types/api';
@@ -27,10 +28,17 @@ import {
   Sparkles,
   Package,
   Download,
+  LogOut,
+  Store,
 } from 'lucide-react';
 
 export const AdminDashboardPage: React.FC = () => {
-  const { user, token, isModerator, isAdmin } = useAuth();
+  const { user, token, login, logout, isModerator, isAdmin } = useAuth();
+
+  const [adminLoginId, setAdminLoginId] = useState('');
+  const [adminPassword, setAdminPassword] = useState('');
+  const [adminAuthLoading, setAdminAuthLoading] = useState(false);
+  const [adminAuthError, setAdminAuthError] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<'pending' | 'users' | 'categories' | 'reports' | 'stats'>('pending');
 
@@ -57,8 +65,10 @@ export const AdminDashboardPage: React.FC = () => {
   const [newCatSlug, setNewCatSlug] = useState('');
   const [catSubmitting, setCatSubmitting] = useState(false);
 
-  // بيانات الإحصاءات العامة
+  // بيانات الإحصاءات العامة والبلاغات
   const [platformStats, setPlatformStats] = useState<any>(null);
+  const [reportsList, setReportsList] = useState<any[]>([]);
+  const [reportsLoading, setReportsLoading] = useState(false);
 
   // رسائل التنبيه
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
@@ -185,12 +195,43 @@ export const AdminDashboardPage: React.FC = () => {
       });
   };
 
+  const fetchReports = () => {
+    setReportsLoading(true);
+    apiClient
+      .get('/admin/reports')
+      .then((res) => {
+        if (res.data?.success && Array.isArray(res.data.data)) {
+          setReportsList(res.data.data);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setReportsLoading(false));
+  };
+
+  const handleResolveReport = async (reportId: number, status: 'resolved' | 'dismissed') => {
+    try {
+      const res = await apiClient.post(`/admin/reports/${reportId}/resolve`, { status });
+      if (res.data?.success) {
+        setReportsList((prev) =>
+          prev.map((r) => (r.id === reportId ? { ...r, status } : r))
+        );
+        setMessage({
+          text: status === 'resolved' ? 'تمت معالجة البلاغ بنجاح' : 'تم حفظ البلاغ واعتباره غير مخالف',
+          type: 'success',
+        });
+      }
+    } catch {
+      setMessage({ text: 'تعذر تحديث حالة البلاغ، تأكد من نشر آخر نسخة للـ API', type: 'error' });
+    }
+  };
+
   useEffect(() => {
     if (token && (isModerator || isAdmin)) {
       fetchPending();
       fetchUsers();
       fetchCategories();
       fetchStats();
+      fetchReports();
     }
   }, [token, isModerator, isAdmin]);
 
@@ -325,20 +366,119 @@ export const AdminDashboardPage: React.FC = () => {
     return true;
   });
 
-  // إذا لم يكن مشرفاً أو مديراً
-  if (!token || (!isModerator && !isAdmin)) {
+  const handleAdminLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAdminAuthError(null);
+    setAdminAuthLoading(true);
+    try {
+      const res = await apiClient.post('/auth/login', {
+        login: adminLoginId.trim(),
+        password: adminPassword,
+      });
+      if (res.data?.success && res.data?.data?.token) {
+        login(res.data.data.token, res.data.data.user);
+      } else {
+        setAdminAuthError(res.data?.message || 'بيانات الدخول غير صحيحة');
+      }
+    } catch (err: any) {
+      setAdminAuthError(err.response?.data?.message || 'تعذر تسجيل الدخول، تأكد من البيانات');
+    } finally {
+      setAdminAuthLoading(false);
+    }
+  };
+
+  // إذا لم يسجل الدخول: شاشة دخول مستقلة لبوابة الإدارة
+  if (!token) {
     return (
-      <div className="dev-portal-onboarding-container">
+      <div className="form-page-container" style={{ minHeight: '100dvh', padding: '1.5rem 1rem' }}>
+        <div className="form-card-box" style={{ maxWidth: '420px' }}>
+          <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
+            <div
+              style={{
+                width: '56px',
+                height: '56px',
+                borderRadius: '16px',
+                background: 'linear-gradient(135deg, #1e1b4b, #4f46e5)',
+                color: '#ffffff',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                margin: '0 auto 0.85rem',
+              }}
+            >
+              <ShieldCheck size={28} />
+            </div>
+            <h1 style={{ fontSize: '1.35rem', fontWeight: 800, margin: '0 0 0.25rem 0', color: 'var(--text-main)' }}>
+              بوابة إدارة PWA Store
+            </h1>
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: 0 }}>
+              سجّل الدخول بحساب المدير أو المشرف للمتابعة
+            </p>
+          </div>
+
+          {adminAuthError && (
+            <div className="dev-form-feedback-alert error" style={{ marginBottom: '1rem' }}>
+              <AlertCircle size={16} />
+              <span>{adminAuthError}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleAdminLogin} style={{ width: '100%' }}>
+            <div className="form-group">
+              <label className="form-label">البريد الإلكتروني أو اسم المستخدم</label>
+              <input
+                type="text"
+                required
+                className="form-input"
+                placeholder="أدخل بريد المدير أو اسم المستخدم"
+                value={adminLoginId}
+                onChange={(e) => setAdminLoginId(e.target.value)}
+              />
+            </div>
+            <div className="form-group">
+              <label className="form-label">كلمة المرور</label>
+              <input
+                type="password"
+                required
+                className="form-input"
+                placeholder="••••••••"
+                value={adminPassword}
+                onChange={(e) => setAdminPassword(e.target.value)}
+              />
+            </div>
+            <button type="submit" disabled={adminAuthLoading} className="btn btn-primary" style={{ width: '100%', padding: '0.8rem' }}>
+              {adminAuthLoading ? 'جاري التحقق...' : 'دخول لبوابة الإدارة'}
+            </button>
+          </form>
+
+          <div style={{ textAlign: 'center', marginTop: '1.25rem' }}>
+            <Link to="/" style={{ fontSize: '0.85rem', color: 'var(--text-muted)', textDecoration: 'none' }}>
+              العودة إلى المتجر الرئيسي ←
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // إذا كان مسجلاً لكنه ليس مشرفاً أو مديراً
+  if (!isModerator && !isAdmin) {
+    return (
+      <div className="dev-portal-onboarding-container" style={{ minHeight: '100dvh', padding: '1.5rem 1rem' }}>
         <div className="dev-portal-hero-box">
           <div className="dev-hero-icon-wrap" style={{ background: 'rgba(239, 68, 68, 0.1)', color: '#dc2626' }}>
             <Lock size={36} />
           </div>
           <h1>صلاحيات غير كافية</h1>
-          <p>هذه الصفحة مخصصة لمديري ومشرفي متجر PWA Store فقط لفحص واعتماد التطبيقات وإدارة المنصة.</p>
-          <div style={{ marginTop: '1.5rem' }}>
-            <a href="/" className="btn btn-primary">
-              العودة للصفحة الرئيسية
-            </a>
+          <p>الحساب الحالي ({user?.email}) لا يملك صلاحية المدير أو المشرف.</p>
+          <div style={{ marginTop: '1.5rem', display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+            <button type="button" onClick={logout} className="btn btn-outline">
+              <LogOut size={15} />
+              <span>تبديل الحساب</span>
+            </button>
+            <Link to="/" className="btn btn-primary">
+              العودة للمتجر
+            </Link>
           </div>
         </div>
       </div>
@@ -346,7 +486,43 @@ export const AdminDashboardPage: React.FC = () => {
   }
 
   return (
-    <div className="developer-portal-wrapper">
+    <div style={{ maxWidth: '1240px', margin: '0 auto', padding: '0.85rem 1rem 3rem 1rem' }}>
+      {/* شريط بوابة الإدارة المستقل */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '0.75rem',
+          flexWrap: 'wrap',
+          background: 'var(--bg-card)',
+          border: '1px solid var(--border)',
+          borderRadius: '14px',
+          padding: '0.7rem 1rem',
+          marginBottom: '1rem',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+          <ShieldCheck size={20} color="var(--primary)" />
+          <strong style={{ fontSize: '0.95rem', color: 'var(--text-main)' }}>بوابة إدارة PWA Store</strong>
+          <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+            ({user?.first_name || user?.username})
+          </span>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <Link to="/" className="btn btn-outline btn-sm">
+            <Store size={14} />
+            <span>عرض المتجر</span>
+          </Link>
+          <button type="button" onClick={logout} className="btn btn-outline btn-sm" style={{ color: '#dc2626', borderColor: '#fecaca' }}>
+            <LogOut size={14} />
+            <span>خروج</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="developer-portal-wrapper">
       {/* 1. ترويسة لوحة الإدارة العامة */}
       <div className="dev-dashboard-header-card" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 60%, #312e81 100%)' }}>
         <div className="dev-header-content">
@@ -860,55 +1036,70 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
 
           <div className="dev-apps-table-scroll">
-            <table className="dev-custom-table">
-              <thead>
-                <tr>
-                  <th>المستهدف</th>
-                  <th>سبب الإبلاغ</th>
-                  <th>المبلغ</th>
-                  <th>تاريخ البلاغ</th>
-                  <th>الحالة</th>
-                  <th style={{ textAlign: 'left' }}>الإجراء</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr className="dev-table-row">
-                  <td>
-                    <strong>مراجعة على تطبيق شطرنج العرب</strong>
-                  </td>
-                  <td>
-                    <span style={{ color: '#dc2626', fontWeight: 700 }}>محتوى غير لائق ومضلل</span>
-                  </td>
-                  <td>
-                    <span>@user_5</span>
-                  </td>
-                  <td>
-                    <span className="stat-date">منذ ساعة</span>
-                  </td>
-                  <td>
-                    <span className="trust-badge trust-badge-warn">قيد المعالجة</span>
-                  </td>
-                  <td>
-                    <div className="row-actions-group">
-                      <button
-                        type="button"
-                        onClick={() => setMessage({ text: 'تم حذف المراجعة المخالفة وإشعار صاحبها بنجاح', type: 'success' })}
-                        className="dev-action-btn delete"
-                      >
-                        حذف المحتوى
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setMessage({ text: 'تم حفظ البلاغ واعتباره غير مخالف', type: 'success' })}
-                        className="dev-action-btn edit"
-                      >
-                        حفظ البلاغ
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+            {reportsLoading ? (
+              <div className="dev-loading-state">
+                <div className="dev-spinner" />
+                <span>جاري تحميل البلاغات...</span>
+              </div>
+            ) : reportsList.length === 0 ? (
+              <div className="dev-empty-apps-state">
+                <CheckCircle2 size={44} color="#10b981" style={{ margin: '0 auto 0.75rem' }} />
+                <h3>لا توجد بلاغات مسجلة حالياً</h3>
+                <p>سيظهر هنا أي بلاغ يرسله المستخدمون على المراجعات.</p>
+              </div>
+            ) : (
+              <table className="dev-custom-table">
+                <thead>
+                  <tr>
+                    <th>التطبيق / المراجعة</th>
+                    <th>سبب الإبلاغ</th>
+                    <th>المُبلّغ</th>
+                    <th>الحالة</th>
+                    <th style={{ textAlign: 'left' }}>الإجراء</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {reportsList.map((rep) => (
+                    <tr key={rep.id} className="dev-table-row">
+                      <td>
+                        <strong>{rep.review?.pwa?.name || `مراجعة #${rep.review_id}`}</strong>
+                      </td>
+                      <td>
+                        <span style={{ color: '#dc2626', fontWeight: 700 }}>{rep.reason}</span>
+                      </td>
+                      <td>
+                        <span>@{rep.reporter?.username || 'مستخدم'}</span>
+                      </td>
+                      <td>
+                        <span className={`trust-badge ${rep.status === 'pending' ? 'trust-badge-warn' : 'trust-badge-approved'}`}>
+                          {rep.status === 'pending' ? 'قيد المعالجة' : rep.status === 'resolved' ? 'تمت المعالجة' : 'مُغلق'}
+                        </span>
+                      </td>
+                      <td>
+                        {rep.status === 'pending' && (
+                          <div className="row-actions-group">
+                            <button
+                              type="button"
+                              onClick={() => handleResolveReport(rep.id, 'resolved')}
+                              className="dev-action-btn delete"
+                            >
+                              معالجة
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleResolveReport(rep.id, 'dismissed')}
+                              className="dev-action-btn edit"
+                            >
+                              إغلاق البلاغ
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </div>
         </div>
       )}
@@ -1186,6 +1377,7 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
         </div>
       )}
+    </div>
     </div>
   );
 };

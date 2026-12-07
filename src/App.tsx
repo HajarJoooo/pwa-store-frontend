@@ -1,5 +1,5 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { FavoritesProvider } from './context/FavoritesContext';
 import { Sidebar } from './components/Sidebar';
@@ -21,6 +21,65 @@ import { ProfilePage } from './pages/ProfilePage';
 // لوحات التحكم الثقيلة تُحمّل عند الطلب
 const DeveloperDashboardPage = lazy(() => import('./pages/DeveloperDashboardPage').then((m) => ({ default: m.DeveloperDashboardPage })));
 const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })));
+
+const AppLayoutShell: React.FC<{
+  isDarkMode: boolean;
+  toggleDarkMode: () => void;
+  isSidebarCollapsed: boolean;
+  toggleSidebarCollapse: () => void;
+}> = ({ isDarkMode, toggleDarkMode, isSidebarCollapsed, toggleSidebarCollapse }) => {
+  const location = useLocation();
+  const isAdminPortal =
+    location.pathname.startsWith('/admin') || location.pathname.startsWith('/moderator');
+
+  if (isAdminPortal) {
+    return (
+      <div className="admin-standalone-shell" style={{ minHeight: '100dvh', background: 'var(--bg-main)' }}>
+        <Suspense fallback={<div style={{ padding: '2rem' }}><SkeletonGrid count={4} /></div>}>
+          <Routes>
+            <Route path="/moderator" element={<AdminDashboardPage />} />
+            <Route path="/admin" element={<AdminDashboardPage />} />
+          </Routes>
+        </Suspense>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className={`app-layout ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+        <Sidebar
+          isCollapsed={isSidebarCollapsed}
+          onToggleCollapse={toggleSidebarCollapse}
+        />
+
+        <div className="main-wrapper">
+          <OfflineBanner />
+          <Header isDarkMode={isDarkMode} toggleDarkMode={toggleDarkMode} />
+
+          <main className="content-area">
+            <Suspense fallback={<div style={{ padding: '2rem' }}><SkeletonGrid count={6} /></div>}>
+              <Routes>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/search" element={<SearchPage />} />
+                <Route path="/pwas/:slug" element={<PwaDetailPage />} />
+                <Route path="/categories" element={<CategoriesPage />} />
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/register" element={<RegisterPage />} />
+                <Route path="/me/installations" element={<MyInstallationsPage />} />
+                <Route path="/favorites" element={<FavoritesPage />} />
+                <Route path="/profile" element={<ProfilePage />} />
+                <Route path="/developer/dashboard" element={<DeveloperDashboardPage />} />
+              </Routes>
+            </Suspense>
+          </main>
+        </div>
+      </div>
+
+      <BottomNav />
+    </>
+  );
+};
 
 export const App: React.FC = () => {
   const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
@@ -57,38 +116,12 @@ export const App: React.FC = () => {
     <BrowserRouter>
       <AuthProvider>
         <FavoritesProvider>
-          <div className={`app-layout ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
-            <Sidebar
-              isCollapsed={isSidebarCollapsed}
-              onToggleCollapse={toggleSidebarCollapse}
-            />
-
-            <div className="main-wrapper">
-              <OfflineBanner />
-              <Header isDarkMode={isDarkMode} toggleDarkMode={toggleDarkMode} />
-
-              <main className="content-area">
-                <Suspense fallback={<div style={{ padding: '2rem' }}><SkeletonGrid count={6} /></div>}>
-                  <Routes>
-                    <Route path="/" element={<HomePage />} />
-                    <Route path="/search" element={<SearchPage />} />
-                    <Route path="/pwas/:slug" element={<PwaDetailPage />} />
-                    <Route path="/categories" element={<CategoriesPage />} />
-                    <Route path="/login" element={<LoginPage />} />
-                    <Route path="/register" element={<RegisterPage />} />
-                    <Route path="/me/installations" element={<MyInstallationsPage />} />
-                    <Route path="/favorites" element={<FavoritesPage />} />
-                    <Route path="/profile" element={<ProfilePage />} />
-                    <Route path="/developer/dashboard" element={<DeveloperDashboardPage />} />
-                    <Route path="/moderator" element={<AdminDashboardPage />} />
-                    <Route path="/admin" element={<AdminDashboardPage />} />
-                  </Routes>
-                </Suspense>
-              </main>
-            </div>
-          </div>
-
-          <BottomNav />
+          <AppLayoutShell
+            isDarkMode={isDarkMode}
+            toggleDarkMode={toggleDarkMode}
+            isSidebarCollapsed={isSidebarCollapsed}
+            toggleSidebarCollapse={toggleSidebarCollapse}
+          />
         </FavoritesProvider>
       </AuthProvider>
     </BrowserRouter>
