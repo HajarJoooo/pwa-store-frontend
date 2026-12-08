@@ -6,7 +6,6 @@ import type { PwaItem, Category, User, ApiResponse } from '../types/api';
 import {
   ShieldCheck,
   CheckCircle2,
-  XCircle,
   Clock,
   ExternalLink,
   AlertCircle,
@@ -22,41 +21,44 @@ import {
   Lock,
   UserCheck,
   UserX,
-  Smartphone,
   Eye,
-  FileText,
-  Sparkles,
   Package,
   Download,
   LogOut,
   Store,
+  ChevronDown,
 } from 'lucide-react';
+
+type AdminTab = 'pending' | 'users' | 'categories' | 'reports' | 'stats';
 
 export const AdminDashboardPage: React.FC = () => {
   const { user, token, login, logout, isModerator, isAdmin } = useAuth();
 
+  const [activeTab, setActiveTab] = useState<AdminTab>('pending');
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+
+  // تسجيل دخول بوابة الإدارة
   const [adminLoginId, setAdminLoginId] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
   const [adminAuthLoading, setAdminAuthLoading] = useState(false);
   const [adminAuthError, setAdminAuthError] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<'pending' | 'users' | 'categories' | 'reports' | 'stats'>('pending');
-
-  // بيانات التطبيقات المعلقة
+  // التطبيقات المعلقة
   const [pendingApps, setPendingApps] = useState<PwaItem[]>([]);
+  const [pendingSearch, setPendingSearch] = useState('');
   const [pendingLoading, setPendingLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState<number | null>(null);
   const [rejectId, setRejectId] = useState<number | null>(null);
   const [rejectReason, setRejectReason] = useState('');
   const [inspectPwa, setInspectPwa] = useState<PwaItem | null>(null);
 
-  // بيانات المستخدمين
+  // المستخدمون
   const [usersList, setUsersList] = useState<User[]>([]);
   const [usersLoading, setUsersLoading] = useState(false);
   const [userSearch, setUserSearch] = useState('');
   const [userRoleFilter, setUserRoleFilter] = useState<'all' | 'user' | 'developer' | 'admin'>('all');
 
-  // بيانات التصنيفات
+  // التصنيفات
   const [categories, setCategories] = useState<Category[]>([]);
   const [catLoading, setCatLoading] = useState(false);
   const [showAddCatModal, setShowAddCatModal] = useState(false);
@@ -65,7 +67,7 @@ export const AdminDashboardPage: React.FC = () => {
   const [newCatSlug, setNewCatSlug] = useState('');
   const [catSubmitting, setCatSubmitting] = useState(false);
 
-  // بيانات الإحصاءات العامة والبلاغات
+  // الإحصاءات والبلاغات من الـ API
   const [platformStats, setPlatformStats] = useState<any>(null);
   const [reportsList, setReportsList] = useState<any[]>([]);
   const [reportsLoading, setReportsLoading] = useState(false);
@@ -73,7 +75,6 @@ export const AdminDashboardPage: React.FC = () => {
   // رسائل التنبيه
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
-  // جلب التطبيقات المعلقة
   const fetchPending = () => {
     setPendingLoading(true);
     apiClient
@@ -83,13 +84,10 @@ export const AdminDashboardPage: React.FC = () => {
           setPendingApps(res.data.data);
         }
       })
-      .catch((err) => {
-        console.error('Fetch pending error:', err);
-      })
+      .catch(() => {})
       .finally(() => setPendingLoading(false));
   };
 
-  // جلب المستخدمين
   const fetchUsers = () => {
     setUsersLoading(true);
     apiClient
@@ -99,68 +97,10 @@ export const AdminDashboardPage: React.FC = () => {
           setUsersList(res.data.data);
         }
       })
-      .catch((err) => {
-        console.error('Fetch users error:', err);
-        // Fallback demo users for UI
-        setUsersList([
-          {
-            id: 1,
-            first_name: 'مدير',
-            last_name: 'النظام',
-            full_name: 'مدير النظام',
-            username: 'admin',
-            email: 'admin@pwastore.com',
-            is_verified: true,
-            is_active: true,
-            roles: ['admin'],
-            permissions: [],
-            created_at: '2026-11-20T10:00:00Z',
-          },
-          {
-            id: 2,
-            first_name: 'أحمد',
-            last_name: 'المطور',
-            full_name: 'أحمد المطور',
-            username: 'ahmed_dev',
-            email: 'ahmed@pwastore.com',
-            is_verified: true,
-            is_active: true,
-            roles: ['developer'],
-            permissions: [],
-            created_at: '2026-11-21T12:00:00Z',
-          },
-          {
-            id: 3,
-            first_name: 'سارة',
-            last_name: 'التقنية',
-            full_name: 'سارة التقنية',
-            username: 'sara_dev',
-            email: 'sara@pwastore.com',
-            is_verified: false,
-            is_active: true,
-            roles: ['developer'],
-            permissions: [],
-            created_at: '2026-11-22T14:30:00Z',
-          },
-          {
-            id: 4,
-            first_name: 'خالد',
-            last_name: 'المستخدم',
-            full_name: 'خالد المستخدم',
-            username: 'khaled_user',
-            email: 'khaled@example.com',
-            is_verified: false,
-            is_active: true,
-            roles: ['user'],
-            permissions: [],
-            created_at: '2026-11-23T09:15:00Z',
-          },
-        ]);
-      })
+      .catch(() => {})
       .finally(() => setUsersLoading(false));
   };
 
-  // جلب التصنيفات
   const fetchCategories = () => {
     setCatLoading(true);
     apiClient
@@ -170,13 +110,10 @@ export const AdminDashboardPage: React.FC = () => {
           setCategories(res.data.data);
         }
       })
-      .catch((err) => {
-        console.error('Fetch categories error:', err);
-      })
+      .catch(() => {})
       .finally(() => setCatLoading(false));
   };
 
-  // جلب إحصائيات المنصة
   const fetchStats = () => {
     apiClient
       .get('/admin/stats')
@@ -185,14 +122,7 @@ export const AdminDashboardPage: React.FC = () => {
           setPlatformStats(res.data.data);
         }
       })
-      .catch(() => {
-        // Fallback aggregate estimation
-        setPlatformStats({
-          pwas: { total: 16, published: 12, pending: pendingApps.length, rejected: 1, draft: 1 },
-          users: { total: 48, developers: 14, verified_developers: 8 },
-          engagement: { total_installs: 1420, total_reviews: 86 },
-        });
-      });
+      .catch(() => {});
   };
 
   const fetchReports = () => {
@@ -208,42 +138,29 @@ export const AdminDashboardPage: React.FC = () => {
       .finally(() => setReportsLoading(false));
   };
 
-  const handleResolveReport = async (reportId: number, status: 'resolved' | 'dismissed') => {
-    try {
-      const res = await apiClient.post(`/admin/reports/${reportId}/resolve`, { status });
-      if (res.data?.success) {
-        setReportsList((prev) =>
-          prev.map((r) => (r.id === reportId ? { ...r, status } : r))
-        );
-        setMessage({
-          text: status === 'resolved' ? 'تمت معالجة البلاغ بنجاح' : 'تم حفظ البلاغ واعتباره غير مخالف',
-          type: 'success',
-        });
-      }
-    } catch {
-      setMessage({ text: 'تعذر تحديث حالة البلاغ، تأكد من نشر آخر نسخة للـ API', type: 'error' });
-    }
+  const refreshAll = () => {
+    fetchPending();
+    fetchUsers();
+    fetchCategories();
+    fetchStats();
+    fetchReports();
   };
 
   useEffect(() => {
     if (token && (isModerator || isAdmin)) {
-      fetchPending();
-      fetchUsers();
-      fetchCategories();
-      fetchStats();
-      fetchReports();
+      refreshAll();
     }
   }, [token, isModerator, isAdmin]);
 
-  // قبول تطبيق
   const handleApprove = async (id: number) => {
     setActionLoading(id);
     try {
       const res = await apiClient.post(`/moderator/pwas/${id}/approve`);
       if (res.data.success) {
-        setMessage({ text: '🎉 تمت الموافقة على التطبيق ونشره رسمياً في المتجر!', type: 'success' });
+        setMessage({ text: 'تمت الموافقة على التطبيق ونشره رسمياً في المتجر!', type: 'success' });
         setPendingApps((prev) => prev.filter((app) => app.id !== id));
         if (inspectPwa?.id === id) setInspectPwa(null);
+        fetchStats();
       }
     } catch (err: any) {
       setMessage({ text: err.response?.data?.message || 'فشلت عملية الموافقة', type: 'error' });
@@ -252,22 +169,21 @@ export const AdminDashboardPage: React.FC = () => {
     }
   };
 
-  // رفض تطبيق مع ذكر السبب
   const handleReject = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!rejectId || !rejectReason.trim()) return;
-
     setActionLoading(rejectId);
     try {
       const res = await apiClient.post(`/moderator/pwas/${rejectId}/reject`, {
         reason: rejectReason.trim(),
       });
       if (res.data.success) {
-        setMessage({ text: 'تم رفض التطبيق وإرسال سبب الرفض إلى المطور للمراجعة.', type: 'success' });
+        setMessage({ text: 'تم رفض التطبيق وإرسال سبب الرفض للمطور.', type: 'success' });
         setPendingApps((prev) => prev.filter((app) => app.id !== rejectId));
         setRejectId(null);
         setRejectReason('');
         if (inspectPwa?.id === rejectId) setInspectPwa(null);
+        fetchStats();
       }
     } catch (err: any) {
       setMessage({ text: err.response?.data?.message || 'فشلت عملية الرفض', type: 'error' });
@@ -276,49 +192,33 @@ export const AdminDashboardPage: React.FC = () => {
     }
   };
 
-  // تبديل توثيق هوية المستخدم
   const handleToggleVerifyUser = async (userId: number) => {
     try {
       const res = await apiClient.post(`/admin/users/${userId}/toggle-verify`);
       if (res.data.success) {
-        setUsersList((prev) =>
-          prev.map((u) => (u.id === userId ? { ...u, is_verified: !u.is_verified } : u))
-        );
+        setUsersList((prev) => prev.map((u) => (u.id === userId ? { ...u, is_verified: !u.is_verified } : u)));
         setMessage({ text: res.data.message || 'تم تحديث حالة التوثيق بنجاح', type: 'success' });
       }
-    } catch {
-      // Local optimistic toggle
-      setUsersList((prev) =>
-        prev.map((u) => (u.id === userId ? { ...u, is_verified: !u.is_verified } : u))
-      );
-      setMessage({ text: 'تم تحديث حالة توثيق المستخدم بنجاح', type: 'success' });
+    } catch (err: any) {
+      setMessage({ text: err.response?.data?.message || 'تعذر تحديث التوثيق', type: 'error' });
     }
   };
 
-  // تبديل تفعيل الحساب
   const handleToggleActiveUser = async (userId: number) => {
     try {
       const res = await apiClient.post(`/admin/users/${userId}/toggle-active`);
       if (res.data.success) {
-        setUsersList((prev) =>
-          prev.map((u) => (u.id === userId ? { ...u, is_active: !u.is_active } : u))
-        );
+        setUsersList((prev) => prev.map((u) => (u.id === userId ? { ...u, is_active: !u.is_active } : u)));
         setMessage({ text: res.data.message || 'تم تحديث حالة الحساب بنجاح', type: 'success' });
       }
-    } catch {
-      // Local optimistic toggle
-      setUsersList((prev) =>
-        prev.map((u) => (u.id === userId ? { ...u, is_active: !u.is_active } : u))
-      );
-      setMessage({ text: 'تم تحديث حالة تفعيل الحساب بنجاح', type: 'success' });
+    } catch (err: any) {
+      setMessage({ text: err.response?.data?.message || 'تعذر تحديث حالة الحساب', type: 'error' });
     }
   };
 
-  // إضافة تصنيف جديد
   const handleAddCategory = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCatName.trim() || !newCatNameAr.trim()) return;
-
     setCatSubmitting(true);
     try {
       const res = await apiClient.post('/admin/categories', {
@@ -326,7 +226,6 @@ export const AdminDashboardPage: React.FC = () => {
         name_ar: newCatNameAr.trim(),
         slug: newCatSlug.trim() || undefined,
       });
-
       if (res.data.success) {
         setMessage({ text: 'تمت إضافة التصنيف الجديد بنجاح!', type: 'success' });
         setCategories((prev) => [...prev, res.data.data]);
@@ -335,36 +234,27 @@ export const AdminDashboardPage: React.FC = () => {
         setNewCatNameAr('');
         setNewCatSlug('');
       }
-    } catch {
-      // Optimistic addition
-      const mockCat: Category = {
-        id: categories.length + 1,
-        name: newCatName.trim(),
-        name_ar: newCatNameAr.trim(),
-        slug: newCatSlug.trim() || newCatName.toLowerCase().replace(/\s+/g, '-'),
-        sort_order: categories.length + 1,
-        pwas_count: 0,
-      };
-      setCategories((prev) => [...prev, mockCat]);
-      setShowAddCatModal(false);
-      setMessage({ text: 'تمت إضافة التصنيف الجديد بنجاح!', type: 'success' });
+    } catch (err: any) {
+      setMessage({ text: err.response?.data?.message || 'تعذر إضافة التصنيف', type: 'error' });
     } finally {
       setCatSubmitting(false);
     }
   };
 
-  // تصفية المستخدمين
-  const filteredUsers = usersList.filter((u) => {
-    if (userRoleFilter !== 'all' && !u.roles?.includes(userRoleFilter)) return false;
-    if (userSearch.trim()) {
-      const q = userSearch.toLowerCase();
-      const name = (u.full_name || `${u.first_name} ${u.last_name}`).toLowerCase();
-      const email = (u.email || '').toLowerCase();
-      const username = (u.username || '').toLowerCase();
-      if (!name.includes(q) && !email.includes(q) && !username.includes(q)) return false;
+  const handleResolveReport = async (reportId: number, status: 'resolved' | 'dismissed') => {
+    try {
+      const res = await apiClient.post(`/admin/reports/${reportId}/resolve`, { status });
+      if (res.data?.success) {
+        setReportsList((prev) => prev.map((r) => (r.id === reportId ? { ...r, status } : r)));
+        setMessage({
+          text: status === 'resolved' ? 'تمت معالجة البلاغ بنجاح' : 'تم إغلاق البلاغ',
+          type: 'success',
+        });
+      }
+    } catch {
+      setMessage({ text: 'تعذر تحديث حالة البلاغ', type: 'error' });
     }
-    return true;
-  });
+  };
 
   const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -387,32 +277,71 @@ export const AdminDashboardPage: React.FC = () => {
     }
   };
 
-  // إذا لم يسجل الدخول: شاشة دخول مستقلة لبوابة الإدارة
+  const filteredPendingApps = pendingApps.filter((app) => {
+    if (!pendingSearch.trim()) return true;
+    const q = pendingSearch.toLowerCase();
+    return (
+      app.name.toLowerCase().includes(q) ||
+      (app.short_description || '').toLowerCase().includes(q) ||
+      (app.developer?.username || '').toLowerCase().includes(q)
+    );
+  });
+
+  const filteredUsers = usersList.filter((u) => {
+    if (userRoleFilter !== 'all' && !u.roles?.includes(userRoleFilter)) return false;
+    if (userSearch.trim()) {
+      const q = userSearch.toLowerCase();
+      const name = (u.full_name || `${u.first_name} ${u.last_name}`).toLowerCase();
+      if (
+        !name.includes(q) &&
+        !(u.email || '').toLowerCase().includes(q) &&
+        !(u.username || '').toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+    }
+    return true;
+  });
+
+  const getFallbackIcon = (name: string) =>
+    `https://placehold.co/96x96/2563eb/white?text=${encodeURIComponent(name.substring(0, 2))}`;
+
+  // 1. شاشة تسجيل دخول مستقلة لبوابة الإدارة
   if (!token) {
     return (
-      <div className="form-page-container" style={{ minHeight: '100dvh', padding: '1.5rem 1rem' }}>
-        <div className="form-card-box" style={{ maxWidth: '420px' }}>
-          <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
+      <div className="ap-shell" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
+        <div
+          style={{
+            width: '100%',
+            maxWidth: '400px',
+            background: '#0f172a',
+            border: '1px solid rgba(148, 163, 184, 0.2)',
+            borderRadius: '20px',
+            padding: '1.75rem 1.35rem',
+            boxShadow: '0 20px 44px rgba(0,0,0,0.45)',
+          }}
+        >
+          <div style={{ textAlign: 'center', marginBottom: '1.35rem' }}>
             <div
               style={{
-                width: '56px',
-                height: '56px',
-                borderRadius: '16px',
-                background: 'linear-gradient(135deg, #1e1b4b, #4f46e5)',
+                width: '52px',
+                height: '52px',
+                borderRadius: '14px',
+                background: 'linear-gradient(135deg, #1d4ed8, #2563eb)',
                 color: '#ffffff',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                margin: '0 auto 0.85rem',
+                margin: '0 auto 0.75rem',
               }}
             >
-              <ShieldCheck size={28} />
+              <ShieldCheck size={26} />
             </div>
-            <h1 style={{ fontSize: '1.35rem', fontWeight: 800, margin: '0 0 0.25rem 0', color: 'var(--text-main)' }}>
+            <h1 style={{ fontSize: '1.25rem', fontWeight: 800, margin: '0 0 0.25rem 0', color: '#f8fafc' }}>
               بوابة إدارة PWA Store
             </h1>
-            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: 0 }}>
-              سجّل الدخول بحساب المدير أو المشرف للمتابعة
+            <p style={{ fontSize: '0.82rem', color: '#94a3b8', margin: 0 }}>
+              تسجيل دخول المدير أو المشرف
             </p>
           </div>
 
@@ -423,36 +352,38 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
           )}
 
-          <form onSubmit={handleAdminLogin} style={{ width: '100%' }}>
+          <form onSubmit={handleAdminLogin}>
             <div className="form-group">
-              <label className="form-label">البريد الإلكتروني أو اسم المستخدم</label>
+              <label className="form-label" style={{ color: '#cbd5e1' }}>البريد الإلكتروني أو اسم المستخدم</label>
               <input
                 type="text"
                 required
                 className="form-input"
+                style={{ background: '#070d1a', color: '#f8fafc', borderColor: 'rgba(148,163,184,0.22)' }}
                 placeholder="أدخل بريد المدير أو اسم المستخدم"
                 value={adminLoginId}
                 onChange={(e) => setAdminLoginId(e.target.value)}
               />
             </div>
             <div className="form-group">
-              <label className="form-label">كلمة المرور</label>
+              <label className="form-label" style={{ color: '#cbd5e1' }}>كلمة المرور</label>
               <input
                 type="password"
                 required
                 className="form-input"
+                style={{ background: '#070d1a', color: '#f8fafc', borderColor: 'rgba(148,163,184,0.22)' }}
                 placeholder="••••••••"
                 value={adminPassword}
                 onChange={(e) => setAdminPassword(e.target.value)}
               />
             </div>
-            <button type="submit" disabled={adminAuthLoading} className="btn btn-primary" style={{ width: '100%', padding: '0.8rem' }}>
+            <button type="submit" disabled={adminAuthLoading} className="ap-btn primary" style={{ width: '100%', minHeight: '44px', fontSize: '0.9rem' }}>
               {adminAuthLoading ? 'جاري التحقق...' : 'دخول لبوابة الإدارة'}
             </button>
           </form>
 
-          <div style={{ textAlign: 'center', marginTop: '1.25rem' }}>
-            <Link to="/" style={{ fontSize: '0.85rem', color: 'var(--text-muted)', textDecoration: 'none' }}>
+          <div style={{ textAlign: 'center', marginTop: '1.15rem' }}>
+            <Link to="/" style={{ fontSize: '0.82rem', color: '#94a3b8', textDecoration: 'none' }}>
               العودة إلى المتجر الرئيسي ←
             </Link>
           </div>
@@ -461,22 +392,34 @@ export const AdminDashboardPage: React.FC = () => {
     );
   }
 
-  // إذا كان مسجلاً لكنه ليس مشرفاً أو مديراً
+  // 2. شاشة عدم كفاية الصلاحيات
   if (!isModerator && !isAdmin) {
     return (
-      <div className="dev-portal-onboarding-container" style={{ minHeight: '100dvh', padding: '1.5rem 1rem' }}>
-        <div className="dev-portal-hero-box">
-          <div className="dev-hero-icon-wrap" style={{ background: 'rgba(239, 68, 68, 0.1)', color: '#dc2626' }}>
-            <Lock size={36} />
+      <div className="ap-shell" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
+        <div
+          style={{
+            width: '100%',
+            maxWidth: '420px',
+            background: '#0f172a',
+            border: '1px solid rgba(148, 163, 184, 0.2)',
+            borderRadius: '20px',
+            padding: '1.75rem 1.35rem',
+            textAlign: 'center',
+          }}
+        >
+          <div style={{ width: '56px', height: '56px', borderRadius: '50%', background: 'rgba(239,68,68,0.14)', color: '#f87171', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.85rem' }}>
+            <Lock size={28} />
           </div>
-          <h1>صلاحيات غير كافية</h1>
-          <p>الحساب الحالي ({user?.email}) لا يملك صلاحية المدير أو المشرف.</p>
-          <div style={{ marginTop: '1.5rem', display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-            <button type="button" onClick={logout} className="btn btn-outline">
+          <h1 style={{ fontSize: '1.2rem', fontWeight: 800, margin: '0 0 0.4rem 0' }}>صلاحيات غير كافية</h1>
+          <p style={{ fontSize: '0.84rem', color: '#94a3b8', margin: '0 0 1.25rem 0' }}>
+            الحساب الحالي ({user?.email}) لا يملك صلاحية المدير أو المشرف.
+          </p>
+          <div style={{ display: 'flex', gap: '0.6rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+            <button type="button" onClick={logout} className="ap-btn">
               <LogOut size={15} />
               <span>تبديل الحساب</span>
             </button>
-            <Link to="/" className="btn btn-primary">
+            <Link to="/" className="ap-btn primary">
               العودة للمتجر
             </Link>
           </div>
@@ -485,900 +428,653 @@ export const AdminDashboardPage: React.FC = () => {
     );
   }
 
+  // 3. بوابة الإدارة Mobile-First Dark Navy
   return (
-    <div style={{ maxWidth: '1240px', margin: '0 auto', padding: '0.85rem 1rem 3rem 1rem' }}>
-      {/* شريط بوابة الإدارة المستقل */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '0.75rem',
-          flexWrap: 'wrap',
-          background: 'var(--bg-card)',
-          border: '1px solid var(--border)',
-          borderRadius: '14px',
-          padding: '0.7rem 1rem',
-          marginBottom: '1rem',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-          <ShieldCheck size={20} color="var(--primary)" />
-          <strong style={{ fontSize: '0.95rem', color: 'var(--text-main)' }}>بوابة إدارة PWA Store</strong>
-          <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-            ({user?.first_name || user?.username})
-          </span>
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <Link to="/" className="btn btn-outline btn-sm">
-            <Store size={14} />
-            <span>عرض المتجر</span>
-          </Link>
-          <button type="button" onClick={logout} className="btn btn-outline btn-sm" style={{ color: '#dc2626', borderColor: '#fecaca' }}>
-            <LogOut size={14} />
-            <span>خروج</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="developer-portal-wrapper">
-      {/* 1. ترويسة لوحة الإدارة العامة */}
-      <div className="dev-dashboard-header-card" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 60%, #312e81 100%)' }}>
-        <div className="dev-header-content">
-          <div className="dev-profile-strip">
-            <div className="dev-avatar-box" style={{ background: 'rgba(255, 255, 255, 0.2)' }}>
-              <ShieldCheck size={32} color="#ffffff" />
-            </div>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                <h1 className="dev-title-name" style={{ color: '#ffffff' }}>
-                  لوحة الإدارة والإشراف العام (Admin Portal)
-                </h1>
-                <span className="dev-badge-verified" style={{ background: 'rgba(16, 185, 129, 0.25)', color: '#34d399' }}>
-                  {isAdmin ? 'مدير عام النظام (Super Admin)' : 'مشرف معتمد (Moderator)'}
-                </span>
-              </div>
-              <p className="dev-subtitle-text" style={{ color: 'rgba(255, 255, 255, 0.8)' }}>
-                فحص واعتماد تطبيقات المطورين، إدارة المستخدمين، التصنيفات، البلاغات ومتابعة مؤشرات الأداء
-              </p>
-            </div>
-          </div>
-
-          <div className="dev-header-actions">
-            <button
-              type="button"
-              onClick={() => {
-                fetchPending();
-                fetchUsers();
-                fetchCategories();
-                fetchStats();
+    <div className="ap-shell">
+      {/* Header صغير وأنيق مع قائمة منسدلة للحساب */}
+      <header className="ap-header">
+        <div className="ap-header-inner">
+          <Link to="/admin" className="ap-brand">
+            <img
+              src="/logo-icon.png"
+              alt="PWA Store"
+              onError={(e) => {
+                (e.target as HTMLElement).style.display = 'none';
               }}
-              className="btn btn-outline btn-sm"
-              style={{ color: '#ffffff', borderColor: 'rgba(255, 255, 255, 0.3)' }}
-            >
-              <RefreshCw size={14} />
-              <span>تحديث البيانات</span>
-            </button>
-          </div>
-        </div>
-      </div>
+            />
+            <span className="ap-brand-title">PWA Store</span>
+            <span className="ap-brand-pill">Admin</span>
+          </Link>
 
-      {/* رسالة تنبيه العملية */}
-      {message && (
-        <div className={`dev-form-feedback-alert ${message.type}`} style={{ marginBottom: '1.5rem' }}>
-          {message.type === 'success' ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
-          <span>{message.text}</span>
-          <button
-            type="button"
-            onClick={() => setMessage(null)}
-            style={{ marginRight: 'auto', background: 'none', border: 'none', cursor: 'pointer', color: 'inherit' }}
-          >
-            <X size={16} />
-          </button>
-        </div>
-      )}
-
-      {/* 2. شريط التبويبات الإدارية */}
-      <div className="admin-tabs-nav-bar">
-        <button
-          type="button"
-          className={`admin-nav-tab ${activeTab === 'pending' ? 'active' : ''}`}
-          onClick={() => setActiveTab('pending')}
-        >
-          <Clock size={16} />
-          <span>مراجعة التطبيقات المعلقة ({pendingApps.length})</span>
-        </button>
-
-        <button
-          type="button"
-          className={`admin-nav-tab ${activeTab === 'users' ? 'active' : ''}`}
-          onClick={() => setActiveTab('users')}
-        >
-          <Users size={16} />
-          <span>إدارة المستخدمين ({usersList.length})</span>
-        </button>
-
-        <button
-          type="button"
-          className={`admin-nav-tab ${activeTab === 'categories' ? 'active' : ''}`}
-          onClick={() => setActiveTab('categories')}
-        >
-          <Grid size={16} />
-          <span>إدارة التصنيفات ({categories.length})</span>
-        </button>
-
-        <button
-          type="button"
-          className={`admin-nav-tab ${activeTab === 'reports' ? 'active' : ''}`}
-          onClick={() => setActiveTab('reports')}
-        >
-          <Flag size={16} />
-          <span>إدارة البلاغات</span>
-        </button>
-
-        <button
-          type="button"
-          className={`admin-nav-tab ${activeTab === 'stats' ? 'active' : ''}`}
-          onClick={() => setActiveTab('stats')}
-        >
-          <BarChart3 size={16} />
-          <span>إحصائيات المنصة</span>
-        </button>
-      </div>
-
-      {/* 3. تبويب مراجعة التطبيقات المعلقة */}
-      {activeTab === 'pending' && (
-        <div className="dev-table-container-card">
-          <div className="table-header-controls">
-            <div>
-              <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800 }}>
-                قائمة التطبيقات المنتظرة للمراجعة (نظام FIFO - الأقدم أولاً)
-              </h3>
-              <p style={{ margin: '0.2rem 0 0', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                افحص التطبيق وتأكد من الروابط والصور قبل اعتماده ونشره في المتجر
-              </p>
-            </div>
-            <button type="button" onClick={fetchPending} className="btn btn-outline btn-sm">
-              <RefreshCw size={13} />
-              <span>تحديث القائمة</span>
-            </button>
-          </div>
-
-          {pendingLoading ? (
-            <div className="dev-loading-state">
-              <div className="dev-spinner" />
-              <span>جاري جلب التطبيقات المعلقة...</span>
-            </div>
-          ) : pendingApps.length === 0 ? (
-            <div className="dev-empty-apps-state">
-              <CheckCircle2 size={52} color="#10b981" style={{ margin: '0 auto 1rem' }} />
-              <h3>لا توجد طلبات معلقة حالياً</h3>
-              <p>تمت مراجعة واعتماد جميع التطبيقات المقدمة بنجاح!</p>
-            </div>
-          ) : (
-            <div className="dev-apps-table-scroll">
-              <table className="dev-custom-table">
-                <thead>
-                  <tr>
-                    <th>التطبيق</th>
-                    <th>المطور</th>
-                    <th>التصنيف</th>
-                    <th>روابط PWA</th>
-                    <th>تاريخ التقديم</th>
-                    <th style={{ textAlign: 'left' }}>قرار المراجعة</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pendingApps.map((app) => (
-                    <tr key={app.id} className="dev-table-row">
-                      <td>
-                        <div className="app-cell-info">
-                          <img
-                            src={
-                              app.icon_url ||
-                              `https://placehold.co/80x80/2563eb/white?text=${encodeURIComponent(
-                                app.name.substring(0, 2)
-                              )}`
-                            }
-                            alt={app.name}
-                            className="app-cell-icon"
-                            onError={(e) => {
-                              (e.target as HTMLElement).style.display = 'none';
-                            }}
-                          />
-                          <div>
-                            <strong className="app-cell-name">{app.name}</strong>
-                            <p style={{ margin: '0.15rem 0 0', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                              {app.short_description}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
-
-                      <td>
-                        <div>
-                          <strong>
-                            {app.developer?.first_name || app.developer?.username || 'مطور مستقل'}
-                          </strong>
-                          <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                            @{app.developer?.username || 'user'}
-                          </span>
-                        </div>
-                      </td>
-
-                      <td>
-                        <span className="app-cell-category">
-                          {app.category?.name_ar || app.category?.name || 'عام'}
-                        </span>
-                      </td>
-
-                      <td>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                          <a
-                            href={app.start_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="trust-site-link"
-                          >
-                            <span>رابط التشغيل</span>
-                            <ExternalLink size={12} />
-                          </a>
-                          <a
-                            href={app.manifest_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="trust-site-link"
-                            style={{ color: 'var(--text-muted)' }}
-                          >
-                            <span>ملف المانيفست</span>
-                            <ExternalLink size={12} />
-                          </a>
-                        </div>
-                      </td>
-
-                      <td>
-                        <span className="stat-date">
-                          {app.created_at
-                            ? new Date(app.created_at).toLocaleDateString('ar-EG', {
-                                year: 'numeric',
-                                month: 'short',
-                                day: 'numeric',
-                              })
-                            : 'الآن'}
-                        </span>
-                      </td>
-
-                      <td>
-                        <div className="row-actions-group">
-                          <button
-                            type="button"
-                            onClick={() => setInspectPwa(app)}
-                            className="dev-action-btn view"
-                            title="فحص كافة التفاصيل"
-                          >
-                            <Eye size={13} />
-                            <span>فحص</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            disabled={actionLoading === app.id}
-                            onClick={() => handleApprove(app.id)}
-                            className="btn btn-primary btn-sm"
-                            style={{ background: '#10b981', borderColor: '#10b981' }}
-                            title="الموافقة والنشر الفوري"
-                          >
-                            <Check size={14} />
-                            <span>قبول ونشر</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            disabled={actionLoading === app.id}
-                            onClick={() => {
-                              setRejectId(app.id);
-                              setRejectReason('');
-                            }}
-                            className="dev-action-btn edit"
-                            style={{ color: '#dc2626', borderColor: 'rgba(239, 68, 68, 0.3)' }}
-                            title="رفض التطبيق وتحديد السبب"
-                          >
-                            <X size={14} />
-                            <span>رفض</span>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* 4. تبويب إدارة المستخدمين */}
-      {activeTab === 'users' && (
-        <div className="dev-table-container-card">
-          <div className="table-header-controls">
-            <div className="table-tabs-strip">
-              <button
-                type="button"
-                className={`table-tab-btn ${userRoleFilter === 'all' ? 'active' : ''}`}
-                onClick={() => setUserRoleFilter('all')}
-              >
-                الكل ({usersList.length})
-              </button>
-              <button
-                type="button"
-                className={`table-tab-btn ${userRoleFilter === 'developer' ? 'active' : ''}`}
-                onClick={() => setUserRoleFilter('developer')}
-              >
-                المطورون ({usersList.filter((u) => u.roles?.includes('developer')).length})
-              </button>
-              <button
-                type="button"
-                className={`table-tab-btn ${userRoleFilter === 'user' ? 'active' : ''}`}
-                onClick={() => setUserRoleFilter('user')}
-              >
-                المستخدمون العاديون ({usersList.filter((u) => u.roles?.includes('user')).length})
-              </button>
-              <button
-                type="button"
-                className={`table-tab-btn ${userRoleFilter === 'admin' ? 'active' : ''}`}
-                onClick={() => setUserRoleFilter('admin')}
-              >
-                المسؤولون ({usersList.filter((u) => u.roles?.includes('admin')).length})
-              </button>
-            </div>
-
-            <div className="table-search-box">
-              <Search size={16} className="table-search-icon" />
-              <input
-                type="text"
-                placeholder="البحث بالاسم أو البريد..."
-                value={userSearch}
-                onChange={(e) => setUserSearch(e.target.value)}
-                className="table-search-input"
-              />
-            </div>
-          </div>
-
-          <div className="dev-apps-table-scroll">
-            <table className="dev-custom-table">
-              <thead>
-                <tr>
-                  <th>المستخدم</th>
-                  <th>اسم المستخدم</th>
-                  <th>البريد الإلكتروني</th>
-                  <th>الدور (Role)</th>
-                  <th>توثيق الهوية</th>
-                  <th>حالة الحساب</th>
-                  <th style={{ textAlign: 'left' }}>الإجراءات</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredUsers.map((u) => (
-                  <tr key={u.id} className="dev-table-row">
-                    <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                        <div className="reviewer-avatar-placeholder" style={{ width: '32px', height: '32px' }}>
-                          {u.first_name?.charAt(0) || u.username?.charAt(0) || 'U'}
-                        </div>
-                        <strong style={{ fontSize: '0.88rem' }}>
-                          {u.full_name || `${u.first_name} ${u.last_name || ''}`}
-                        </strong>
-                      </div>
-                    </td>
-
-                    <td>
-                      <code style={{ fontSize: '0.8rem', color: 'var(--primary)' }}>@{u.username}</code>
-                    </td>
-
-                    <td>
-                      <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>{u.email}</span>
-                    </td>
-
-                    <td>
-                      <span
-                        className="trust-badge"
-                        style={{
-                          background: u.roles?.includes('admin')
-                            ? 'rgba(99, 102, 241, 0.15)'
-                            : u.roles?.includes('developer')
-                            ? 'rgba(37, 99, 235, 0.15)'
-                            : 'var(--bg-surface)',
-                          color: u.roles?.includes('admin')
-                            ? '#4f46e5'
-                            : u.roles?.includes('developer')
-                            ? 'var(--primary)'
-                            : 'var(--text-main)',
-                        }}
-                      >
-                        {u.roles?.includes('admin')
-                          ? 'مدير (Admin)'
-                          : u.roles?.includes('developer')
-                          ? 'مطور (Developer)'
-                          : 'مستخدم (User)'}
-                      </span>
-                    </td>
-
-                    <td>
-                      {u.is_verified ? (
-                        <span className="trust-badge trust-badge-verified">
-                          <CheckCircle2 size={12} />
-                          <span>موثق الهوية</span>
-                        </span>
-                      ) : (
-                        <span className="trust-badge trust-badge-registered">
-                          <span>غير موثق</span>
-                        </span>
-                      )}
-                    </td>
-
-                    <td>
-                      <span
-                        className="trust-badge"
-                        style={{
-                          background: u.is_active ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)',
-                          color: u.is_active ? '#059669' : '#dc2626',
-                        }}
-                      >
-                        {u.is_active ? 'نشط' : 'معطل'}
-                      </span>
-                    </td>
-
-                    <td>
-                      <div className="row-actions-group">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleVerifyUser(u.id)}
-                          className="dev-action-btn edit"
-                          title="تبديل حالة توثيق الهوية"
-                        >
-                          <UserCheck size={13} />
-                          <span>{u.is_verified ? 'إلغاء التوثيق' : 'توثيق المطور'}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => handleToggleActiveUser(u.id)}
-                          className="dev-action-btn delete"
-                          title="تجميد أو تنشيط الحساب"
-                        >
-                          {u.is_active ? <UserX size={13} /> : <Check size={13} />}
-                          <span>{u.is_active ? 'تجميد' : 'تفعيل'}</span>
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* 5. تبويب إدارة التصنيفات */}
-      {activeTab === 'categories' && (
-        <div className="dev-table-container-card">
-          <div className="table-header-controls">
-            <div>
-              <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800 }}>
-                تصنيفات متجر PWA Store
-              </h3>
-              <p style={{ margin: '0.2rem 0 0', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                إدارة التصنيفات الرئيسية والفرعية التي تظهر في المتجر
-              </p>
-            </div>
+          <div className="ap-account-menu-wrap">
             <button
               type="button"
-              onClick={() => setShowAddCatModal(true)}
-              className="btn btn-primary btn-sm"
+              className="ap-account-trigger"
+              onClick={() => setAccountMenuOpen((prev) => !prev)}
+              aria-expanded={accountMenuOpen}
             >
-              <Plus size={15} />
-              <span>إضافة تصنيف جديد</span>
+              <span>{user?.first_name || user?.username || 'المدير'}</span>
+              <ChevronDown size={14} />
             </button>
-          </div>
 
-          <div className="dev-apps-table-scroll">
-            <table className="dev-custom-table">
-              <thead>
-                <tr>
-                  <th>معرف (ID)</th>
-                  <th>الاسم بالعربية</th>
-                  <th>الاسم بالإنجليزية</th>
-                  <th>الاسم المستعار (Slug)</th>
-                  <th>عدد التطبيقات</th>
-                  <th>الحالة</th>
-                </tr>
-              </thead>
-              <tbody>
-                {categories.map((c) => (
-                  <tr key={c.id} className="dev-table-row">
-                    <td>
-                      <code>#{c.id}</code>
-                    </td>
-                    <td>
-                      <strong>{c.name_ar}</strong>
-                    </td>
-                    <td>{c.name}</td>
-                    <td>
-                      <code style={{ color: 'var(--primary)', fontSize: '0.8rem' }}>{c.slug}</code>
-                    </td>
-                    <td>
-                      <span className="stat-num">{c.pwas_count ?? '—'}</span>
-                    </td>
-                    <td>
-                      <span className="trust-badge trust-badge-approved">نشط</span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* 6. تبويب إدارة البلاغات */}
-      {activeTab === 'reports' && (
-        <div className="dev-table-container-card">
-          <div className="table-header-controls">
-            <div>
-              <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800 }}>
-                سجل بلاغات المحتوى المسيء
-              </h3>
-              <p style={{ margin: '0.2rem 0 0', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                مراجعة البلاغات الواردة من المستخدمين على المراجعات والتطبيقات
-              </p>
-            </div>
-          </div>
-
-          <div className="dev-apps-table-scroll">
-            {reportsLoading ? (
-              <div className="dev-loading-state">
-                <div className="dev-spinner" />
-                <span>جاري تحميل البلاغات...</span>
+            {accountMenuOpen && (
+              <div className="ap-account-dropdown">
+                <div className="ap-dropdown-info">
+                  <strong>{user?.full_name || user?.first_name || user?.username}</strong>
+                  <span>{user?.email}</span>
+                </div>
+                <Link to="/" className="ap-dropdown-item" onClick={() => setAccountMenuOpen(false)}>
+                  <Store size={15} />
+                  <span>عرض المتجر</span>
+                </Link>
+                <button
+                  type="button"
+                  className="ap-dropdown-item danger"
+                  onClick={() => {
+                    setAccountMenuOpen(false);
+                    logout();
+                  }}
+                >
+                  <LogOut size={15} />
+                  <span>تسجيل الخروج</span>
+                </button>
               </div>
-            ) : reportsList.length === 0 ? (
-              <div className="dev-empty-apps-state">
-                <CheckCircle2 size={44} color="#10b981" style={{ margin: '0 auto 0.75rem' }} />
-                <h3>لا توجد بلاغات مسجلة حالياً</h3>
-                <p>سيظهر هنا أي بلاغ يرسله المستخدمون على المراجعات.</p>
-              </div>
-            ) : (
-              <table className="dev-custom-table">
-                <thead>
-                  <tr>
-                    <th>التطبيق / المراجعة</th>
-                    <th>سبب الإبلاغ</th>
-                    <th>المُبلّغ</th>
-                    <th>الحالة</th>
-                    <th style={{ textAlign: 'left' }}>الإجراء</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {reportsList.map((rep) => (
-                    <tr key={rep.id} className="dev-table-row">
-                      <td>
-                        <strong>{rep.review?.pwa?.name || `مراجعة #${rep.review_id}`}</strong>
-                      </td>
-                      <td>
-                        <span style={{ color: '#dc2626', fontWeight: 700 }}>{rep.reason}</span>
-                      </td>
-                      <td>
-                        <span>@{rep.reporter?.username || 'مستخدم'}</span>
-                      </td>
-                      <td>
-                        <span className={`trust-badge ${rep.status === 'pending' ? 'trust-badge-warn' : 'trust-badge-approved'}`}>
-                          {rep.status === 'pending' ? 'قيد المعالجة' : rep.status === 'resolved' ? 'تمت المعالجة' : 'مُغلق'}
-                        </span>
-                      </td>
-                      <td>
-                        {rep.status === 'pending' && (
-                          <div className="row-actions-group">
-                            <button
-                              type="button"
-                              onClick={() => handleResolveReport(rep.id, 'resolved')}
-                              className="dev-action-btn delete"
-                            >
-                              معالجة
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleResolveReport(rep.id, 'dismissed')}
-                              className="dev-action-btn edit"
-                            >
-                              إغلاق البلاغ
-                            </button>
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
             )}
           </div>
         </div>
-      )}
+      </header>
 
-      {/* 7. تبويب إحصائيات المنصة الشاملة */}
-      {activeTab === 'stats' && platformStats && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-          <div className="dev-kpi-grid">
-            <div className="kpi-card">
-              <div className="kpi-icon-wrap" style={{ background: 'var(--primary-50)', color: 'var(--primary)' }}>
-                <Package size={22} />
-              </div>
-              <div className="kpi-info">
-                <span className="kpi-label">إجمالي التطبيقات</span>
-                <strong className="kpi-value">{platformStats.pwas.total}</strong>
-              </div>
+      <main className="ap-main">
+        {/* Hero Section مختصر وأنيق */}
+        <section className="ap-hero-card">
+          <div className="ap-hero-left">
+            <div className="ap-hero-icon">
+              <ShieldCheck size={20} color="#ffffff" />
             </div>
-
-            <div className="kpi-card">
-              <div className="kpi-icon-wrap" style={{ background: 'rgba(16, 185, 129, 0.12)', color: '#059669' }}>
-                <CheckCircle2 size={22} />
+            <div className="ap-hero-text">
+              <div className="ap-hero-title-row">
+                <h1>لوحة الإدارة</h1>
+                <span className="ap-role-badge">
+                  {isAdmin ? 'Super Admin' : 'Moderator'}
+                </span>
               </div>
-              <div className="kpi-info">
-                <span className="kpi-label">التطبيقات المنشورة</span>
-                <strong className="kpi-value" style={{ color: '#059669' }}>
-                  {platformStats.pwas.published}
-                </strong>
-              </div>
-            </div>
-
-            <div className="kpi-card">
-              <div className="kpi-icon-wrap" style={{ background: 'rgba(245, 158, 11, 0.12)', color: '#d97706' }}>
-                <Clock size={22} />
-              </div>
-              <div className="kpi-info">
-                <span className="kpi-label">طلبات قيد المراجعة</span>
-                <strong className="kpi-value" style={{ color: '#d97706' }}>
-                  {platformStats.pwas.pending}
-                </strong>
-              </div>
-            </div>
-
-            <div className="kpi-card">
-              <div className="kpi-icon-wrap" style={{ background: 'rgba(99, 102, 241, 0.12)', color: '#4f46e5' }}>
-                <Users size={22} />
-              </div>
-              <div className="kpi-info">
-                <span className="kpi-label">إجمالي المستخدمين</span>
-                <strong className="kpi-value" style={{ color: '#4f46e5' }}>
-                  {platformStats.users.total}
-                </strong>
-              </div>
-            </div>
-
-            <div className="kpi-card">
-              <div className="kpi-icon-wrap" style={{ background: 'rgba(14, 165, 233, 0.12)', color: '#0284c7' }}>
-                <UserCheck size={22} />
-              </div>
-              <div className="kpi-info">
-                <span className="kpi-label">المطورون المعتمدون</span>
-                <strong className="kpi-value" style={{ color: '#0284c7' }}>
-                  {platformStats.users.verified_developers} / {platformStats.users.developers}
-                </strong>
-              </div>
-            </div>
-
-            <div className="kpi-card">
-              <div className="kpi-icon-wrap" style={{ background: 'rgba(16, 185, 129, 0.12)', color: '#10b981' }}>
-                <Download size={22} />
-              </div>
-              <div className="kpi-info">
-                <span className="kpi-label">إجمالي عمليات التثبيت</span>
-                <strong className="kpi-value" style={{ color: '#059669' }}>
-                  {platformStats.engagement.total_installs.toLocaleString('ar-EG')}
-                </strong>
-              </div>
+              <p>مراجعة التطبيقات، المستخدمون، التصنيفات، والبلاغات</p>
             </div>
           </div>
-        </div>
-      )}
 
-      {/* نافذة الرفض مع سبب مطهر */}
-      {rejectId && (
-        <div className="modal-backdrop-overlay" onClick={() => setRejectId(null)}>
-          <div className="dev-modal-card-box" style={{ maxWidth: '480px' }} onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header-row">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                <XCircle size={22} color="#dc2626" />
-                <h3 className="modal-title">تحديد سبب رفض التطبيق</h3>
-              </div>
-              <button type="button" onClick={() => setRejectId(null)} className="modal-close-icon-btn">
-                <X size={18} />
+          <button type="button" onClick={refreshAll} className="ap-refresh-btn" title="تحديث البيانات">
+            <RefreshCw size={13} />
+            <span>تحديث</span>
+          </button>
+        </section>
+
+        {/* رسالة تنبيه العمليات */}
+        {message && (
+          <div className={`dev-form-feedback-alert ${message.type}`} style={{ marginBottom: '0.85rem' }}>
+            {message.type === 'success' ? <CheckCircle2 size={17} /> : <AlertCircle size={17} />}
+            <span>{message.text}</span>
+            <button
+              type="button"
+              onClick={() => setMessage(null)}
+              style={{ marginRight: 'auto', background: 'none', border: 'none', cursor: 'pointer', color: 'inherit' }}
+            >
+              <X size={15} />
+            </button>
+          </div>
+        )}
+
+        {/* Statistics: شبكة من عمودين على الهاتف من API الفعلي */}
+        <section className="ap-stats-grid" aria-label="إحصائيات المنصة">
+          <div className="ap-stat-card">
+            <div className="ap-stat-icon" style={{ background: 'rgba(16, 185, 129, 0.16)', color: '#34d399' }}>
+              <Package size={18} />
+            </div>
+            <div className="ap-stat-meta">
+              <span>المنشورة</span>
+              <strong>{platformStats ? platformStats.pwas?.published ?? 0 : '—'}</strong>
+            </div>
+          </div>
+
+          <div className="ap-stat-card">
+            <div className="ap-stat-icon" style={{ background: 'rgba(245, 158, 11, 0.16)', color: '#fbbf24' }}>
+              <Clock size={18} />
+            </div>
+            <div className="ap-stat-meta">
+              <span>قيد المراجعة</span>
+              <strong>{platformStats ? platformStats.pwas?.pending ?? pendingApps.length : pendingApps.length}</strong>
+            </div>
+          </div>
+
+          <div className="ap-stat-card">
+            <div className="ap-stat-icon" style={{ background: 'rgba(59, 130, 246, 0.18)', color: '#60a5fa' }}>
+              <Users size={18} />
+            </div>
+            <div className="ap-stat-meta">
+              <span>المستخدمون</span>
+              <strong>{platformStats ? platformStats.users?.total ?? usersList.length : usersList.length}</strong>
+            </div>
+          </div>
+
+          <div className="ap-stat-card">
+            <div className="ap-stat-icon" style={{ background: 'rgba(168, 85, 247, 0.18)', color: '#c084fc' }}>
+              <Download size={18} />
+            </div>
+            <div className="ap-stat-meta">
+              <span>التثبيتات</span>
+              <strong>{platformStats ? platformStats.engagement?.total_installs ?? 0 : '—'}</strong>
+            </div>
+          </div>
+        </section>
+
+        {/* Admin Sections: بطاقات Grid بعمودين */}
+        <section className="ap-sections-grid" aria-label="أقسام الإدارة">
+          <button type="button" className={`ap-section-card ${activeTab === 'pending' ? 'active' : ''}`} onClick={() => setActiveTab('pending')}>
+            <div className="ap-section-card-top">
+              <Clock size={17} color="#fbbf24" />
+              <span className="ap-section-count">{pendingApps.length}</span>
+            </div>
+            <strong>التطبيقات المعلقة</strong>
+            <span className="ap-sec-desc">اعتماد أو رفض الطلبات</span>
+          </button>
+
+          <button type="button" className={`ap-section-card ${activeTab === 'users' ? 'active' : ''}`} onClick={() => setActiveTab('users')}>
+            <div className="ap-section-card-top">
+              <Users size={17} color="#60a5fa" />
+              <span className="ap-section-count">{usersList.length}</span>
+            </div>
+            <strong>المستخدمون</strong>
+            <span className="ap-sec-desc">التوثيق وتفعيل الحسابات</span>
+          </button>
+
+          <button type="button" className={`ap-section-card ${activeTab === 'categories' ? 'active' : ''}`} onClick={() => setActiveTab('categories')}>
+            <div className="ap-section-card-top">
+              <Grid size={17} color="#34d399" />
+              <span className="ap-section-count">{categories.length}</span>
+            </div>
+            <strong>التصنيفات</strong>
+            <span className="ap-sec-desc">إضافة وتنظيم الأقسام</span>
+          </button>
+
+          <button type="button" className={`ap-section-card ${activeTab === 'reports' ? 'active' : ''}`} onClick={() => setActiveTab('reports')}>
+            <div className="ap-section-card-top">
+              <Flag size={17} color="#f87171" />
+              <span className="ap-section-count">{reportsList.filter((r) => r.status === 'pending').length}</span>
+            </div>
+            <strong>البلاغات</strong>
+            <span className="ap-sec-desc">مراجعة بلاغات المحتوى</span>
+          </button>
+
+          <button type="button" className={`ap-section-card ${activeTab === 'stats' ? 'active' : ''}`} onClick={() => setActiveTab('stats')}>
+            <div className="ap-section-card-top">
+              <BarChart3 size={17} color="#c084fc" />
+              <span className="ap-section-count">KPI</span>
+            </div>
+            <strong>الإحصائيات</strong>
+            <span className="ap-sec-desc">مؤشرات أداء المنصة</span>
+          </button>
+        </section>
+
+        {/* 1. تبويب التطبيقات المعلقة */}
+        {activeTab === 'pending' && (
+          <section className="ap-panel">
+            <div className="ap-panel-head">
+              <h2>التطبيقات المنتظرة للمراجعة</h2>
+              <button type="button" onClick={fetchPending} className="ap-btn" style={{ minHeight: '34px', padding: '0.3rem 0.65rem' }}>
+                <RefreshCw size={13} />
+                <span>تحديث</span>
               </button>
             </div>
 
-            <form onSubmit={handleReject} className="dev-modal-form-body">
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', lineHeight: '1.5', margin: '0 0 1rem' }}>
-                اكتب للمطور سبباً واضحاً ومهنياً يوضح المشكلة التي يجب معالجتها ليتمكن من تصحيحها وإعادة التقديم:
-              </p>
+            <div className="ap-search-row">
+              <div className="ap-search-input-wrap">
+                <Search size={15} color="#94a3b8" style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)' }} />
+                <input
+                  type="text"
+                  placeholder="ابحث باسم التطبيق أو المطور..."
+                  value={pendingSearch}
+                  onChange={(e) => setPendingSearch(e.target.value)}
+                />
+              </div>
+            </div>
 
+            {pendingLoading ? (
+              <div className="dev-loading-state">
+                <div className="dev-spinner" />
+                <span>جاري جلب التطبيقات المعلقة...</span>
+              </div>
+            ) : filteredPendingApps.length === 0 ? (
+              <div className="dev-empty-apps-state">
+                <CheckCircle2 size={44} color="#10b981" style={{ margin: '0 auto 0.75rem' }} />
+                <h3 style={{ color: '#f8fafc' }}>لا توجد طلبات معلقة حالياً</h3>
+                <p style={{ color: '#94a3b8' }}>تمت مراجعة جميع التطبيقات المقدمة.</p>
+              </div>
+            ) : (
+              <>
+                {/* Mobile Cards */}
+                <div className="ap-mobile-list">
+                  {filteredPendingApps.map((app) => (
+                    <div key={app.id} className="ap-item-card">
+                      <div className="ap-item-top">
+                        <img
+                          src={app.icon_url || getFallbackIcon(app.name)}
+                          alt={app.name}
+                          className="ap-item-icon"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).src = getFallbackIcon(app.name);
+                          }}
+                        />
+                        <div className="ap-item-meta">
+                          <h3>{app.name}</h3>
+                          <p>{app.short_description}</p>
+                        </div>
+                      </div>
+
+                      <div className="ap-item-tags">
+                        <span className="ap-tag">{app.category?.name_ar || app.category?.name || 'عام'}</span>
+                        <span className="ap-tag">@{app.developer?.username || 'developer'}</span>
+                        <a href={app.start_url} target="_blank" rel="noopener noreferrer" className="ap-tag" style={{ color: '#60a5fa', textDecoration: 'none' }}>
+                          فتح الرابط ↗
+                        </a>
+                      </div>
+
+                      <div className="ap-item-actions">
+                        <button
+                          type="button"
+                          disabled={actionLoading === app.id}
+                          onClick={() => handleApprove(app.id)}
+                          className="ap-btn approve"
+                        >
+                          <Check size={14} />
+                          <span>قبول</span>
+                        </button>
+                        <button type="button" onClick={() => setInspectPwa(app)} className="ap-btn">
+                          <Eye size={14} />
+                          <span>فحص</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={actionLoading === app.id}
+                          onClick={() => {
+                            setRejectId(app.id);
+                            setRejectReason('');
+                          }}
+                          className="ap-btn reject"
+                        >
+                          <X size={14} />
+                          <span>رفض</span>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Table */}
+                <div className="ap-desktop-table">
+                  <table className="dev-custom-table">
+                    <thead>
+                      <tr>
+                        <th>التطبيق</th>
+                        <th>المطور</th>
+                        <th>التصنيف</th>
+                        <th>الروابط</th>
+                        <th style={{ textAlign: 'left' }}>الإجراء</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredPendingApps.map((app) => (
+                        <tr key={app.id} className="dev-table-row">
+                          <td>
+                            <div className="app-cell-info">
+                              <img src={app.icon_url || getFallbackIcon(app.name)} alt={app.name} className="app-cell-icon" />
+                              <div>
+                                <strong className="app-cell-name">{app.name}</strong>
+                                <p style={{ margin: '0.15rem 0 0', fontSize: '0.78rem', color: '#94a3b8' }}>{app.short_description}</p>
+                              </div>
+                            </div>
+                          </td>
+                          <td>@{app.developer?.username || 'developer'}</td>
+                          <td><span className="ap-tag">{app.category?.name_ar || app.category?.name || 'عام'}</span></td>
+                          <td>
+                            <a href={app.start_url} target="_blank" rel="noopener noreferrer" className="trust-site-link">
+                              <span>التشغيل</span>
+                              <ExternalLink size={12} />
+                            </a>
+                          </td>
+                          <td>
+                            <div className="row-actions-group">
+                              <button type="button" onClick={() => setInspectPwa(app)} className="ap-btn" style={{ minHeight: '32px' }}>فحص</button>
+                              <button type="button" disabled={actionLoading === app.id} onClick={() => handleApprove(app.id)} className="ap-btn approve" style={{ minHeight: '32px' }}>قبول ونشر</button>
+                              <button type="button" disabled={actionLoading === app.id} onClick={() => { setRejectId(app.id); setRejectReason(''); }} className="ap-btn reject" style={{ minHeight: '32px' }}>رفض</button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+          </section>
+        )}
+
+        {/* 2. تبويب المستخدمين */}
+        {activeTab === 'users' && (
+          <section className="ap-panel">
+            <div className="ap-panel-head">
+              <h2>إدارة المستخدمين ({filteredUsers.length})</h2>
+            </div>
+
+            <div className="ap-search-row">
+              <div className="ap-search-input-wrap" style={{ flex: 1 }}>
+                <Search size={15} color="#94a3b8" style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)' }} />
+                <input
+                  type="text"
+                  placeholder="ابحث بالاسم أو البريد أو اسم المستخدم..."
+                  value={userSearch}
+                  onChange={(e) => setUserSearch(e.target.value)}
+                />
+              </div>
+              <div style={{ display: 'flex', gap: '0.35rem', overflowX: 'auto' }}>
+                {(['all', 'developer', 'user', 'admin'] as const).map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    className={`ap-btn ${userRoleFilter === r ? 'primary' : ''}`}
+                    style={{ minHeight: '34px', padding: '0.25rem 0.65rem', whiteSpace: 'nowrap' }}
+                    onClick={() => setUserRoleFilter(r)}
+                  >
+                    {r === 'all' ? 'الكل' : r === 'developer' ? 'المطورون' : r === 'user' ? 'المستخدمون' : 'المديرون'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {usersLoading ? (
+              <div className="dev-loading-state"><div className="dev-spinner" /><span>جاري جلب المستخدمين...</span></div>
+            ) : filteredUsers.length === 0 ? (
+              <div className="dev-empty-apps-state"><p style={{ color: '#94a3b8' }}>لا يوجد مستخدمون مطابقون للبحث.</p></div>
+            ) : (
+              <>
+                <div className="ap-mobile-list">
+                  {filteredUsers.map((u) => (
+                    <div key={u.id} className="ap-item-card">
+                      <div className="ap-item-meta">
+                        <h3>{u.full_name || `${u.first_name} ${u.last_name}`}</h3>
+                        <p>{u.email} • @{u.username}</p>
+                      </div>
+                      <div className="ap-item-tags">
+                        <span className="ap-tag">{u.roles?.join('، ') || 'user'}</span>
+                        <span className={`ap-tag ${u.is_verified ? 'ok' : 'warn'}`}>{u.is_verified ? 'موثق' : 'غير موثق'}</span>
+                        <span className={`ap-tag ${u.is_active ? 'ok' : 'danger'}`}>{u.is_active ? 'نشط' : 'معطل'}</span>
+                      </div>
+                      <div className="ap-item-actions" style={{ gridTemplateColumns: '1fr 1fr' }}>
+                        <button type="button" onClick={() => handleToggleVerifyUser(u.id)} className="ap-btn">
+                          <UserCheck size={14} />
+                          <span>{u.is_verified ? 'إلغاء التوثيق' : 'توثيق'}</span>
+                        </button>
+                        <button type="button" onClick={() => handleToggleActiveUser(u.id)} className={`ap-btn ${u.is_active ? 'reject' : 'approve'}`}>
+                          <UserX size={14} />
+                          <span>{u.is_active ? 'تعطيل' : 'تفعيل'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="ap-desktop-table">
+                  <table className="dev-custom-table">
+                    <thead>
+                      <tr>
+                        <th>المستخدم</th>
+                        <th>البريد الإلكتروني</th>
+                        <th>الدور</th>
+                        <th>الحالة</th>
+                        <th style={{ textAlign: 'left' }}>الإجراءات</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredUsers.map((u) => (
+                        <tr key={u.id} className="dev-table-row">
+                          <td><strong>{u.full_name || `${u.first_name} ${u.last_name}`}</strong> <span style={{ color: '#94a3b8', fontSize: '0.78rem' }}>@{u.username}</span></td>
+                          <td>{u.email}</td>
+                          <td><span className="ap-tag">{u.roles?.join(', ') || 'user'}</span></td>
+                          <td>
+                            <span className={`ap-tag ${u.is_active ? 'ok' : 'danger'}`}>{u.is_active ? 'نشط' : 'معطل'}</span>
+                          </td>
+                          <td>
+                            <div className="row-actions-group">
+                              <button type="button" onClick={() => handleToggleVerifyUser(u.id)} className="ap-btn" style={{ minHeight: '32px' }}>
+                                {u.is_verified ? 'إلغاء التوثيق' : 'توثيق'}
+                              </button>
+                              <button type="button" onClick={() => handleToggleActiveUser(u.id)} className={`ap-btn ${u.is_active ? 'reject' : 'approve'}`} style={{ minHeight: '32px' }}>
+                                {u.is_active ? 'تعطيل' : 'تفعيل'}
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+          </section>
+        )}
+
+        {/* 3. تبويب التصنيفات */}
+        {activeTab === 'categories' && (
+          <section className="ap-panel">
+            <div className="ap-panel-head">
+              <h2>التصنيفات ({categories.length})</h2>
+              <button type="button" onClick={() => setShowAddCatModal(true)} className="ap-btn primary" style={{ minHeight: '36px', padding: '0.35rem 0.85rem' }}>
+                <Plus size={14} />
+                <span>إضافة تصنيف</span>
+              </button>
+            </div>
+
+            {catLoading ? (
+              <div className="dev-loading-state"><div className="dev-spinner" /><span>جاري تحميل التصنيفات...</span></div>
+            ) : (
+              <div className="ap-stats-grid">
+                {categories.map((c) => (
+                  <div key={c.id} className="ap-item-card" style={{ gap: '0.35rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <strong style={{ fontSize: '0.9rem', color: '#f8fafc' }}>{c.name_ar}</strong>
+                      <span className="ap-tag ok">نشط</span>
+                    </div>
+                    <span style={{ fontSize: '0.76rem', color: '#94a3b8' }}>{c.name} • {c.slug}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* 4. تبويب البلاغات */}
+        {activeTab === 'reports' && (
+          <section className="ap-panel">
+            <div className="ap-panel-head">
+              <h2>بلاغات المحتوى ({reportsList.length})</h2>
+              <button type="button" onClick={fetchReports} className="ap-btn" style={{ minHeight: '34px', padding: '0.3rem 0.65rem' }}>
+                <RefreshCw size={13} />
+                <span>تحديث</span>
+              </button>
+            </div>
+
+            {reportsLoading ? (
+              <div className="dev-loading-state"><div className="dev-spinner" /><span>جاري تحميل البلاغات...</span></div>
+            ) : reportsList.length === 0 ? (
+              <div className="dev-empty-apps-state">
+                <CheckCircle2 size={44} color="#10b981" style={{ margin: '0 auto 0.75rem' }} />
+                <h3 style={{ color: '#f8fafc' }}>لا توجد بلاغات مسجلة</h3>
+                <p style={{ color: '#94a3b8' }}>سيظهر هنا أي بلاغ يرسله المستخدمون على المراجعات.</p>
+              </div>
+            ) : (
+              <div className="ap-mobile-list" style={{ display: 'flex' }}>
+                {reportsList.map((rep) => (
+                  <div key={rep.id} className="ap-item-card">
+                    <div className="ap-item-meta">
+                      <h3>{rep.review?.pwa?.name || `مراجعة #${rep.review_id}`}</h3>
+                      <p style={{ color: '#f87171' }}>{rep.reason}</p>
+                    </div>
+                    <div className="ap-item-tags">
+                      <span className="ap-tag">@{rep.reporter?.username || 'مستخدم'}</span>
+                      <span className={`ap-tag ${rep.status === 'pending' ? 'warn' : 'ok'}`}>
+                        {rep.status === 'pending' ? 'قيد المعالجة' : rep.status === 'resolved' ? 'تمت المعالجة' : 'مُغلق'}
+                      </span>
+                    </div>
+                    {rep.status === 'pending' && (
+                      <div className="ap-item-actions" style={{ gridTemplateColumns: '1fr 1fr' }}>
+                        <button type="button" onClick={() => handleResolveReport(rep.id, 'resolved')} className="ap-btn approve">
+                          معالجة
+                        </button>
+                        <button type="button" onClick={() => handleResolveReport(rep.id, 'dismissed')} className="ap-btn">
+                          إغلاق البلاغ
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* 5. تبويب الإحصائيات التفصيلية */}
+        {activeTab === 'stats' && (
+          <section className="ap-panel">
+            <div className="ap-panel-head">
+              <h2>إحصائيات المنصة التفصيلية</h2>
+            </div>
+            {!platformStats ? (
+              <div className="dev-loading-state"><div className="dev-spinner" /><span>جاري تحميل الإحصائيات...</span></div>
+            ) : (
+              <div className="ap-stats-grid">
+                <div className="ap-stat-card">
+                  <div className="ap-stat-meta"><span>إجمالي التطبيقات</span><strong>{platformStats.pwas?.total ?? 0}</strong></div>
+                </div>
+                <div className="ap-stat-card">
+                  <div className="ap-stat-meta"><span>المرفوضة</span><strong>{platformStats.pwas?.rejected ?? 0}</strong></div>
+                </div>
+                <div className="ap-stat-card">
+                  <div className="ap-stat-meta"><span>المطورون الموثقون</span><strong>{platformStats.users?.verified_developers ?? 0}</strong></div>
+                </div>
+                <div className="ap-stat-card">
+                  <div className="ap-stat-meta"><span>إجمالي التقييمات</span><strong>{platformStats.engagement?.total_reviews ?? 0}</strong></div>
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+      </main>
+
+      {/* شريط تنقل سفلي ثابت للهاتف */}
+      <nav className="ap-bottom-nav" aria-label="تنقل لوحة الإدارة">
+        <button type="button" className={`ap-bottom-btn ${activeTab === 'pending' ? 'active' : ''}`} onClick={() => setActiveTab('pending')}>
+          <Clock size={18} />
+          <span>المعلقة</span>
+        </button>
+        <button type="button" className={`ap-bottom-btn ${activeTab === 'users' ? 'active' : ''}`} onClick={() => setActiveTab('users')}>
+          <Users size={18} />
+          <span>المستخدمون</span>
+        </button>
+        <button type="button" className={`ap-bottom-btn ${activeTab === 'categories' ? 'active' : ''}`} onClick={() => setActiveTab('categories')}>
+          <Grid size={18} />
+          <span>التصنيفات</span>
+        </button>
+        <button type="button" className={`ap-bottom-btn ${activeTab === 'reports' ? 'active' : ''}`} onClick={() => setActiveTab('reports')}>
+          <Flag size={18} />
+          <span>البلاغات</span>
+        </button>
+        <button type="button" className={`ap-bottom-btn ${activeTab === 'stats' ? 'active' : ''}`} onClick={() => setActiveTab('stats')}>
+          <BarChart3 size={18} />
+          <span>الإحصائيات</span>
+        </button>
+      </nav>
+
+      {/* نافذة رفض التطبيق */}
+      {rejectId !== null && (
+        <div className="modal-backdrop-overlay" onClick={() => setRejectId(null)}>
+          <div className="dev-modal-card-box" style={{ maxWidth: '440px', background: '#0f172a', color: '#f8fafc' }} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header-row">
+              <h3 className="modal-title" style={{ color: '#f8fafc' }}>رفض التطبيق</h3>
+              <button type="button" onClick={() => setRejectId(null)} className="modal-close-icon-btn"><X size={18} /></button>
+            </div>
+            <form onSubmit={handleReject} className="dev-modal-form-body">
               <div className="form-group-item">
+                <label className="form-item-label">سبب الرفض *</label>
                 <textarea
-                  rows={4}
                   required
-                  placeholder="مثال: رابط المانيفست لا يحتوي على أيقونة بحجم 512x512، أو الرابط لا يستجيب عبر HTTPS..."
-                  className="form-textarea-input"
+                  rows={3}
+                  className="form-text-input"
+                  placeholder="اكتب سبب الرفض بوضوح للمطور..."
                   value={rejectReason}
                   onChange={(e) => setRejectReason(e.target.value)}
                 />
               </div>
-
-              <div className="modal-footer-row" style={{ marginTop: '1.25rem' }}>
-                <button
-                  type="submit"
-                  disabled={actionLoading === rejectId}
-                  className="btn btn-primary btn-sm"
-                  style={{ background: '#dc2626', borderColor: '#dc2626' }}
-                >
-                  {actionLoading === rejectId ? 'جاري التنفيذ...' : 'تأكيد الرفض وإشعار المطور'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRejectId(null)}
-                  className="btn btn-outline btn-sm"
-                >
-                  إلغاء
-                </button>
+              <div className="modal-footer-row" style={{ marginTop: '1rem' }}>
+                <button type="submit" disabled={actionLoading === rejectId} className="ap-btn reject">تأكيد الرفض</button>
+                <button type="button" onClick={() => setRejectId(null)} className="ap-btn">إلغاء</button>
               </div>
             </form>
           </div>
         </div>
       )}
 
-      {/* نافذة فحص التطبيق المعلق بالتفصيل */}
+      {/* نافذة فحص تفاصيل التطبيق */}
       {inspectPwa && (
         <div className="modal-backdrop-overlay" onClick={() => setInspectPwa(null)}>
-          <div className="dev-modal-card-box" style={{ maxWidth: '600px' }} onClick={(e) => e.stopPropagation()}>
+          <div className="dev-modal-card-box" style={{ maxWidth: '520px', background: '#0f172a', color: '#f8fafc' }} onClick={(e) => e.stopPropagation()}>
             <div className="modal-header-row">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                <img
-                  src={inspectPwa.icon_url || 'https://placehold.co/60x60/2563eb/white?text=PWA'}
-                  alt={inspectPwa.name}
-                  style={{ width: '38px', height: '38px', borderRadius: '10px' }}
-                />
-                <div>
-                  <h3 className="modal-title">{inspectPwa.name}</h3>
-                  <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                    الإصدار {inspectPwa.version}
-                  </span>
-                </div>
-              </div>
-              <button type="button" onClick={() => setInspectPwa(null)} className="modal-close-icon-btn">
-                <X size={18} />
-              </button>
+              <h3 className="modal-title" style={{ color: '#f8fafc' }}>{inspectPwa.name}</h3>
+              <button type="button" onClick={() => setInspectPwa(null)} className="modal-close-icon-btn"><X size={18} /></button>
             </div>
-
-            <div className="dev-modal-form-body">
-              <div style={{ marginBottom: '1rem' }}>
-                <h4 style={{ fontSize: '0.88rem', fontWeight: 700, margin: '0 0 0.35rem' }}>الوصف المختصر:</h4>
-                <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }}>{inspectPwa.short_description}</p>
-              </div>
-
-              {inspectPwa.description && (
-                <div style={{ marginBottom: '1rem' }}>
-                  <h4 style={{ fontSize: '0.88rem', fontWeight: 700, margin: '0 0 0.35rem' }}>الوصف التفصيلي:</h4>
-                  <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)', whiteSpace: 'pre-line' }}>
-                    {inspectPwa.description}
-                  </p>
-                </div>
-              )}
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1.25rem' }}>
-                <div style={{ background: 'var(--bg-subtle)', padding: '0.75rem', borderRadius: 'var(--radius-sm)' }}>
-                  <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', display: 'block' }}>رابط التشغيل:</span>
-                  <a href={inspectPwa.start_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: '0.82rem', wordBreak: 'break-all' }}>
-                    {inspectPwa.start_url}
-                  </a>
-                </div>
-                <div style={{ background: 'var(--bg-subtle)', padding: '0.75rem', borderRadius: 'var(--radius-sm)' }}>
-                  <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', display: 'block' }}>رابط المانيفست:</span>
-                  <a href={inspectPwa.manifest_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: '0.82rem', wordBreak: 'break-all' }}>
-                    {inspectPwa.manifest_url}
-                  </a>
-                </div>
-              </div>
-
-              <div className="modal-footer-row">
-                <button
-                  type="button"
-                  disabled={actionLoading === inspectPwa.id}
-                  onClick={() => handleApprove(inspectPwa.id)}
-                  className="btn btn-primary btn-sm"
-                  style={{ background: '#10b981', borderColor: '#10b981' }}
-                >
-                  <Check size={14} />
-                  <span>الموافقة والنشر الفوري</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setRejectId(inspectPwa.id);
-                    setRejectReason('');
-                  }}
-                  className="btn btn-outline btn-sm"
-                  style={{ color: '#dc2626', borderColor: '#dc2626' }}
-                >
-                  <X size={14} />
-                  <span>رفض التطبيق</span>
-                </button>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', fontSize: '0.86rem' }}>
+              <p style={{ margin: 0, color: '#cbd5e1' }}>{inspectPwa.description || inspectPwa.short_description}</p>
+              <a href={inspectPwa.start_url} target="_blank" rel="noopener noreferrer" className="trust-site-link">
+                رابط التشغيل: {inspectPwa.start_url} <ExternalLink size={12} />
+              </a>
+              <a href={inspectPwa.manifest_url} target="_blank" rel="noopener noreferrer" className="trust-site-link">
+                رابط المانيفست: {inspectPwa.manifest_url} <ExternalLink size={12} />
+              </a>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', marginTop: '0.5rem' }}>
+                <button type="button" onClick={() => handleApprove(inspectPwa.id)} className="ap-btn approve">قبول ونشر</button>
+                <button type="button" onClick={() => { setRejectId(inspectPwa.id); setInspectPwa(null); }} className="ap-btn reject">رفض</button>
               </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* نافذة إضافة تصنيف جديد */}
+      {/* نافذة إضافة تصنيف */}
       {showAddCatModal && (
         <div className="modal-backdrop-overlay" onClick={() => setShowAddCatModal(false)}>
-          <div className="dev-modal-card-box" style={{ maxWidth: '480px' }} onClick={(e) => e.stopPropagation()}>
+          <div className="dev-modal-card-box" style={{ maxWidth: '440px', background: '#0f172a', color: '#f8fafc' }} onClick={(e) => e.stopPropagation()}>
             <div className="modal-header-row">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                <Grid size={20} color="var(--primary)" />
-                <h3 className="modal-title">إضافة تصنيف جديد</h3>
-              </div>
-              <button type="button" onClick={() => setShowAddCatModal(false)} className="modal-close-icon-btn">
-                <X size={18} />
-              </button>
+              <h3 className="modal-title" style={{ color: '#f8fafc' }}>إضافة تصنيف جديد</h3>
+              <button type="button" onClick={() => setShowAddCatModal(false)} className="modal-close-icon-btn"><X size={18} /></button>
             </div>
-
             <form onSubmit={handleAddCategory} className="dev-modal-form-body">
               <div className="form-group-item">
                 <label className="form-item-label">اسم التصنيف بالعربية *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="مثال: الذكاء الاصطناعي"
-                  className="form-text-input"
-                  value={newCatNameAr}
-                  onChange={(e) => setNewCatNameAr(e.target.value)}
-                />
+                <input type="text" required className="form-text-input" placeholder="مثال: الذكاء الاصطناعي" value={newCatNameAr} onChange={(e) => setNewCatNameAr(e.target.value)} />
               </div>
-
               <div className="form-group-item">
                 <label className="form-item-label">اسم التصنيف بالإنجليزية *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Artificial Intelligence"
-                  className="form-text-input"
-                  value={newCatName}
-                  onChange={(e) => setNewCatName(e.target.value)}
-                />
+                <input type="text" required className="form-text-input" placeholder="e.g. AI Tools" value={newCatName} onChange={(e) => setNewCatName(e.target.value)} />
               </div>
-
               <div className="form-group-item">
-                <label className="form-item-label">الاسم المستعار (Slug - اختياري)</label>
-                <input
-                  type="text"
-                  placeholder="ai-tools"
-                  className="form-text-input"
-                  value={newCatSlug}
-                  onChange={(e) => setNewCatSlug(e.target.value)}
-                />
+                <label className="form-item-label">الاسم المستعار (اختياري)</label>
+                <input type="text" className="form-text-input" placeholder="ai-tools" value={newCatSlug} onChange={(e) => setNewCatSlug(e.target.value)} />
               </div>
-
-              <div className="modal-footer-row" style={{ marginTop: '1.25rem' }}>
-                <button type="submit" disabled={catSubmitting} className="btn btn-primary btn-sm">
-                  {catSubmitting ? 'جاري الحفظ...' : 'إضافة التصنيف'}
-                </button>
-                <button type="button" onClick={() => setShowAddCatModal(false)} className="btn btn-outline btn-sm">
-                  إلغاء
-                </button>
+              <div className="modal-footer-row" style={{ marginTop: '1rem' }}>
+                <button type="submit" disabled={catSubmitting} className="ap-btn primary">{catSubmitting ? 'جاري الحفظ...' : 'إضافة التصنيف'}</button>
+                <button type="button" onClick={() => setShowAddCatModal(false)} className="ap-btn">إلغاء</button>
               </div>
             </form>
           </div>
         </div>
       )}
     </div>
-    </div>
   );
 };
-
